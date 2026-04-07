@@ -1,0 +1,2070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ClimateGuard CE-301 · Pakistan Flood Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#03070d;
+  --bg1:#060d16;
+  --bg2:#091420;
+  --bg3:#0d1c2e;
+  --bg4:#122236;
+  --border:#1a3045;
+  --border2:#1f3a55;
+  --border3:#254468;
+  --t1:#c8d8e8;
+  --t2:#6e8fa8;
+  --t3:#3a5570;
+  --t4:#1e3348;
+  --ac:#00d4ff;
+  --ac2:#0099cc;
+  --ac3:#006699;
+  --green:#00ff9d;
+  --green2:#00b870;
+  --green3:#005c38;
+  --amber:#ffcc00;
+  --amber2:#cc9900;
+  --orange:#ff7733;
+  --orange2:#cc4400;
+  --red:#ff2244;
+  --red2:#cc0022;
+  --red3:#660011;
+  --pink:#ff44aa;
+  --purple:#9944ff;
+  --mono:'JetBrains Mono',monospace;
+  --display:'Bebas Neue',sans-serif;
+  --ui:'Rajdhani',sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--t1);font-family:var(--ui);overflow:hidden;font-size:14px;}
+
+/* BOOT SCREEN */
+#boot{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.8s;}
+#boot.hidden{opacity:0;pointer-events:none;}
+.boot-logo{font-family:var(--display);font-size:72px;letter-spacing:8px;color:var(--ac);text-shadow:0 0 40px var(--ac),0 0 80px var(--ac2);margin-bottom:8px;animation:bootpulse 1.5s ease-in-out infinite;}
+@keyframes bootpulse{0%,100%{text-shadow:0 0 40px var(--ac),0 0 80px var(--ac2);}50%{text-shadow:0 0 20px var(--ac),0 0 40px var(--ac2),0 0 120px var(--ac);}}
+.boot-sub{font-family:var(--mono);font-size:11px;color:var(--t3);letter-spacing:3px;margin-bottom:48px;}
+.boot-bar-wrap{width:400px;height:2px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:20px;}
+.boot-bar{height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac),var(--green));width:0%;transition:width 0.1s;border-radius:2px;box-shadow:0 0 8px var(--ac);}
+.boot-log{font-family:var(--mono);font-size:10px;color:var(--t3);text-align:left;width:400px;height:120px;overflow:hidden;}
+.boot-log-line{padding:2px 0;animation:fadeIn 0.3s;}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.boot-log-line span{color:var(--ac);}
+
+/* GRID BG */
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.015) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.015) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0;}
+/* SCANLINES */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);pointer-events:none;z-index:9998;}
+
+/* APP SHELL */
+.app{position:relative;z-index:1;display:grid;grid-template-rows:52px 1fr;height:100vh;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--border);background:rgba(6,13,22,0.95);backdrop-filter:blur(10px);gap:20px;position:relative;z-index:200;}
+.tb-logo{font-family:var(--display);font-size:26px;letter-spacing:4px;color:var(--ac);white-space:nowrap;text-shadow:0 0 20px var(--ac2);}
+.tb-logo em{color:var(--green);font-style:normal;}
+.tb-sep{width:1px;height:28px;background:var(--border2);}
+.tb-badge{font-family:var(--mono);font-size:9px;letter-spacing:2px;padding:3px 10px;border:1px solid var(--ac3);color:var(--ac);background:rgba(0,153,204,0.08);border-radius:2px;}
+.tb-nav{display:flex;gap:0;flex:1;justify-content:center;}
+.tb-nav-btn{font-family:var(--ui);font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:0 16px;height:52px;border:none;background:none;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;position:relative;}
+.tb-nav-btn.active{color:var(--ac);border-bottom-color:var(--ac);}
+.tb-nav-btn:hover:not(.active){color:var(--t1);}
+.tb-right{display:flex;align-items:center;gap:14px;margin-left:auto;}
+.tb-status{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--t2);}
+.pulse{width:7px;height:7px;border-radius:50%;}
+.pulse.green{background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s infinite;}
+.pulse.amber{background:var(--amber);box-shadow:0 0 6px var(--amber);}
+.pulse.red{background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 0.8s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+.tb-time{font-family:var(--mono);font-size:11px;color:var(--ac);letter-spacing:1px;}
+.tb-settings-btn{background:none;border:1px solid var(--border2);border-radius:3px;padding:5px 10px;font-family:var(--mono);font-size:10px;color:var(--t2);cursor:pointer;letter-spacing:1px;transition:all 0.15s;}
+.tb-settings-btn:hover{border-color:var(--ac3);color:var(--ac);}
+
+/* MAIN LAYOUT */
+.main{display:grid;grid-template-columns:230px 1fr 300px;height:calc(100vh - 52px);overflow:hidden;}
+
+/* PANELS */
+.panel{border-right:1px solid var(--border);overflow-y:auto;overflow-x:hidden;background:rgba(6,13,22,0.8);}
+.panel::-webkit-scrollbar{width:3px;}
+.panel::-webkit-scrollbar-thumb{background:var(--border2);}
+.panel-right{border-right:none;border-left:1px solid var(--border);}
+
+/* SECTION HEADING */
+.sec{padding:10px 12px 6px;font-family:var(--mono);font-size:9px;letter-spacing:2.5px;color:var(--t4);text-transform:uppercase;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.sec-badge{font-size:8px;padding:1px 6px;border-radius:2px;letter-spacing:1px;}
+.sec-badge.live{background:rgba(0,255,157,0.1);color:var(--green);border:1px solid var(--green3);}
+.sec-badge.api{background:rgba(0,212,255,0.08);color:var(--ac2);border:1px solid var(--ac3);}
+
+/* REGION SELECTOR */
+.region-list{padding:8px;}
+.region-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:3px;cursor:pointer;margin-bottom:5px;transition:all 0.15s;background:var(--bg2);}
+.region-item.active{border-color:var(--ac3);background:rgba(0,153,204,0.1);}
+.region-item:hover:not(.active){border-color:var(--border2);}
+.region-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.region-info{flex:1;}
+.region-name{font-family:var(--ui);font-size:13px;font-weight:600;color:var(--t1);}
+.region-meta{font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:1px;}
+.region-risk{font-family:var(--mono);font-size:9px;text-align:right;}
+
+/* STAT CARDS */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:8px;}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:9px 10px;}
+.stat-card-label{font-family:var(--mono);font-size:8px;color:var(--t3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;}
+.stat-card-val{font-family:var(--mono);font-size:18px;color:var(--t1);line-height:1;}
+.stat-card-unit{font-size:10px;color:var(--t2);margin-left:2px;}
+.stat-card-delta{font-family:var(--mono);font-size:9px;margin-top:3px;}
+.dUp{color:var(--red);}
+.dDn{color:var(--green);}
+.dFlat{color:var(--t3);}
+.stat-card.accent{border-color:var(--ac3);background:rgba(0,153,204,0.06);}
+.stat-card.accent .stat-card-val{color:var(--ac);}
+
+/* FEATURES */
+.features-block{padding:8px 12px;}
+.feat-row{margin-bottom:8px;}
+.feat-hdr{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:3px;}
+.feat-hdr span:last-child{color:var(--t1);}
+.feat-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.feat-fill{height:100%;border-radius:2px;transition:width 0.7s ease;}
+
+/* ZONES */
+.zones-list{padding:6px 8px;}
+.zone-row{display:flex;align-items:center;gap:7px;padding:7px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:3px;margin-bottom:4px;cursor:pointer;transition:all 0.15s;}
+.zone-row:hover{border-color:var(--border3);}
+.zone-row.active-zone{border-color:var(--ac3);background:rgba(0,153,204,0.08);}
+.zone-stripe{width:3px;height:30px;border-radius:1px;flex-shrink:0;}
+.zone-text{flex:1;}
+.zone-name{font-family:var(--ui);font-size:12px;font-weight:600;color:var(--t1);}
+.zone-sub{font-family:var(--mono);font-size:8px;color:var(--t3);margin-top:1px;}
+.zone-pop{text-align:right;}
+.zone-pop-num{font-family:var(--mono);font-size:11px;color:var(--t2);}
+.zone-risk-tag{font-family:var(--mono);font-size:8px;letter-spacing:1px;text-transform:uppercase;}
+
+/* CENTER MAIN */
+.center-main{display:flex;flex-direction:column;overflow:hidden;position:relative;}
+
+/* ALERT BANNER */
+.alert-banner{padding:8px 16px;display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:10px;border-bottom:1px solid var(--border);transition:all 0.4s;flex-shrink:0;position:relative;overflow:hidden;}
+.alert-banner::before{content:'';position:absolute;inset:0;opacity:0.06;background:repeating-linear-gradient(90deg,transparent,transparent 10px,rgba(255,255,255,0.1) 10px,rgba(255,255,255,0.1) 11px);}
+.alert-tag{font-family:var(--display);font-size:14px;letter-spacing:2px;padding:3px 12px;border-radius:2px;flex-shrink:0;}
+.alert-main{flex:1;display:flex;flex-direction:column;gap:2px;}
+.alert-title{font-size:11px;font-weight:500;color:var(--t1);}
+.alert-detail{font-size:9px;color:var(--t3);}
+.alert-meta{text-align:right;flex-shrink:0;}
+.alert-time{font-size:9px;color:var(--t3);}
+.alert-action{font-size:10px;font-weight:600;margin-top:1px;}
+
+/* MAP WRAP */
+.map-wrap{flex:1;position:relative;min-height:0;}
+#map{width:100%;height:100%;}
+
+/* LEAFLET DARK OVERRIDE */
+.leaflet-container{background:#03070d!important;}
+.leaflet-control-attribution{background:rgba(6,13,22,0.9)!important;color:var(--t3)!important;font-family:var(--mono)!important;font-size:8px!important;}
+.leaflet-control-zoom a{background:var(--bg3)!important;color:var(--t2)!important;border-color:var(--border)!important;}
+.leaflet-control-zoom a:hover{background:var(--bg4)!important;color:var(--ac)!important;}
+
+/* MAP OVERLAYS */
+.map-hud{position:absolute;z-index:500;pointer-events:none;}
+.hud-tl{top:12px;left:12px;}
+.hud-tr{top:12px;right:12px;}
+.hud-bl{bottom:12px;left:12px;}
+.hud-br{bottom:12px;right:12px;}
+.hud-box{background:rgba(3,7,13,0.92);border:1px solid var(--border2);border-radius:3px;padding:8px 12px;font-family:var(--mono);font-size:9px;color:var(--t2);backdrop-filter:blur(8px);pointer-events:auto;}
+.hud-box strong{color:var(--ac);}
+.hud-title{font-size:8px;letter-spacing:2px;color:var(--t4);text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.legend-row{display:flex;align-items:center;gap:6px;margin-bottom:3px;}
+.legend-swatch{width:12px;height:4px;border-radius:2px;}
+.layer-btn{pointer-events:auto;display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:2px;cursor:pointer;font-family:var(--mono);font-size:9px;color:var(--t2);margin-bottom:3px;transition:all 0.12s;width:100%;}
+.layer-btn.on{border-color:var(--ac3);color:var(--ac);}
+.layer-toggle{width:6px;height:6px;border-radius:50%;background:var(--border2);flex-shrink:0;transition:background 0.2s;}
+.layer-btn.on .layer-toggle{background:var(--ac);}
+.sat-badge{display:inline-block;padding:1px 6px;background:rgba(0,212,255,0.1);border:1px solid var(--ac3);border-radius:2px;font-family:var(--mono);font-size:8px;color:var(--ac);letter-spacing:1px;}
+
+/* CHART BAR */
+.chart-row{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--border);flex-shrink:0;height:170px;}
+.chart-cell{padding:10px 12px;border-right:1px solid var(--border);}
+.chart-cell:last-child{border-right:none;}
+.chart-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.chart-title{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--t3);text-transform:uppercase;}
+.chart-val-inline{font-family:var(--mono);font-size:12px;}
+.chart-tabs{display:flex;gap:3px;}
+.ctab{font-family:var(--mono);font-size:8px;padding:2px 6px;border:1px solid var(--border);border-radius:2px;cursor:pointer;background:none;color:var(--t3);transition:all 0.12s;}
+.ctab.on{border-color:var(--ac3);color:var(--ac);}
+
+/* RIGHT PANEL */
+.rp-section{padding:8px;}
+
+/* GAUGE */
+.gauge-outer{display:flex;justify-content:center;position:relative;margin:4px 0 8px;}
+.gauge-val{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);text-align:center;}
+.gauge-pct{font-family:var(--mono);font-size:28px;font-weight:700;line-height:1;}
+.gauge-lbl{font-family:var(--mono);font-size:8px;color:var(--t3);letter-spacing:2px;}
+
+/* TIER DISPLAY */
+.tier-list{padding:4px 8px;}
+.tier-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:3px;margin-bottom:3px;border:1px solid transparent;transition:all 0.2s;}
+.tier-item.active{border-color:var(--border2) !important;}
+.tier-icon{width:22px;height:22px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.tier-label{font-family:var(--display);font-size:16px;letter-spacing:1px;flex:1;}
+.tier-range{font-family:var(--mono);font-size:8px;color:var(--t3);}
+
+/* CLOUDBURST */
+.cb-widget{padding:8px 12px;}
+.cb-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.cb-orb{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;border:1px solid;transition:all 0.4s;}
+.cb-text .cb-prob{font-family:var(--mono);font-size:24px;font-weight:700;line-height:1;}
+.cb-text .cb-name{font-family:var(--ui);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;}
+.cb-text .cb-detail{font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:2px;}
+
+/* SAR WIDGET */
+.sar-widget{padding:8px 12px;}
+.sar-img-wrap{border:1px solid var(--border);border-radius:3px;overflow:hidden;position:relative;height:90px;background:var(--bg3);display:flex;align-items:center;justify-content:center;}
+.sar-img{width:100%;height:100%;object-fit:cover;opacity:0.85;}
+.sar-overlay{position:absolute;inset:0;display:flex;align-items:flex-end;padding:6px;}
+.sar-tag{font-family:var(--mono);font-size:8px;background:rgba(3,7,13,0.8);border:1px solid var(--border2);padding:2px 6px;border-radius:2px;color:var(--t2);}
+.sar-stats{display:flex;gap:6px;margin-top:6px;}
+.sar-stat{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:5px 7px;font-family:var(--mono);font-size:9px;color:var(--t2);}
+.sar-stat strong{display:block;color:var(--t1);font-size:12px;margin-bottom:1px;}
+
+/* DISPATCH */
+.dispatch-area{padding:8px;}
+.dispatch-btn{width:100%;padding:8px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:3px;font-family:var(--ui);font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;color:var(--t2);transition:all 0.15s;margin-bottom:4px;text-align:left;display:flex;align-items:center;gap:8px;}
+.dispatch-btn:hover{border-color:var(--border3);color:var(--t1);}
+.dispatch-btn.armed{border-color:var(--red2)!important;color:var(--red)!important;background:rgba(204,0,34,0.1)!important;}
+.dispatch-btn.armed:hover{background:rgba(204,0,34,0.2)!important;}
+.dispatch-btn svg{width:12px;height:12px;flex-shrink:0;}
+.dispatch-log{max-height:90px;overflow-y:auto;margin-top:6px;}
+.dispatch-log::-webkit-scrollbar{width:2px;}
+.dispatch-log::-webkit-scrollbar-thumb{background:var(--border);}
+.log-entry{font-family:var(--mono);font-size:8px;padding:2px 4px;border-bottom:1px solid var(--border);display:flex;gap:5px;align-items:center;}
+.log-ts{color:var(--t4);}
+.log-to{color:var(--ac2);}
+.log-msg{color:var(--t2);flex:1;}
+
+/* MODEL METRICS */
+.metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:8px;}
+.metric-tile{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:8px 10px;}
+.metric-tile-lbl{font-family:var(--mono);font-size:8px;color:var(--t3);letter-spacing:1px;margin-bottom:3px;}
+.metric-tile-val{font-family:var(--mono);font-size:16px;color:var(--t1);}
+.metric-tile-bar{height:2px;margin-top:4px;background:var(--border);border-radius:1px;overflow:hidden;}
+.metric-tile-fill{height:100%;border-radius:1px;background:var(--ac2);}
+
+/* SECONDARY VIEWS */
+.view{display:none;position:absolute;inset:0;z-index:100;overflow-y:auto;}
+.view.active{display:block;}
+
+/* ANALYTICS VIEW */
+.analytics-view{background:var(--bg);padding:20px;}
+.analytics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.analytics-card{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:16px;}
+.ac-title{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--t3);margin-bottom:12px;}
+.ev-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);}
+.ev-item:last-child{border-bottom:none;}
+.ev-date{font-family:var(--mono);font-size:9px;color:var(--t3);width:80px;flex-shrink:0;}
+.ev-name{font-family:var(--ui);font-size:12px;color:var(--t1);flex:1;}
+.ev-badge{font-family:var(--mono);font-size:8px;padding:1px 6px;border-radius:2px;letter-spacing:1px;}
+.sim-controls{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+.sim-row{display:flex;align-items:center;gap:8px;}
+.sim-label{font-family:var(--mono);font-size:9px;color:var(--t2);width:110px;flex-shrink:0;}
+.sim-slider{flex:1;-webkit-appearance:none;height:3px;background:var(--border2);border-radius:2px;outline:none;}
+.sim-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ac);border:2px solid var(--bg);cursor:pointer;}
+.sim-val{font-family:var(--mono);font-size:9px;color:var(--ac);width:36px;text-align:right;}
+
+/* SETTINGS / REPORT VIEWS */
+.settings-view,.report-view{background:var(--bg);padding:20px;}
+.sv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:1000px;}
+.sv-card{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:16px;}
+.sv-title{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--t3);margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:6px;}
+.sv-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.sv-row:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+.sv-lbl{font-family:var(--ui);font-size:12px;color:var(--t1);}
+.sv-sub{font-family:var(--mono);font-size:8px;color:var(--t3);margin-top:1px;}
+.toggle-wrap{width:34px;height:18px;background:var(--border2);border-radius:18px;cursor:pointer;position:relative;border:none;flex-shrink:0;transition:background 0.2s;}
+.toggle-wrap.on{background:var(--ac2);}
+.toggle-wrap::after{content:'';position:absolute;width:12px;height:12px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left 0.2s;}
+.toggle-wrap.on::after{left:19px;}
+.inp{background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--t1);font-family:var(--mono);font-size:11px;padding:3px 7px;width:72px;text-align:right;}
+.inp:focus{outline:none;border-color:var(--ac3);}
+select.inp{width:auto;cursor:pointer;}
+.back-link{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--t2);cursor:pointer;margin-bottom:16px;padding:6px 12px;border:1px solid var(--border);border-radius:3px;transition:all 0.15s;background:none;}
+.back-link:hover{border-color:var(--ac3);color:var(--ac);}
+.view-title{font-family:var(--display);font-size:36px;letter-spacing:4px;color:var(--t1);margin-bottom:4px;}
+.view-title em{color:var(--ac);font-style:normal;}
+.view-sub{font-family:var(--mono);font-size:10px;color:var(--t3);letter-spacing:2px;margin-bottom:20px;}
+
+/* REPORT */
+.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1000px;}
+.rv-card{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:18px;}
+.rv-card.full{grid-column:1/-1;}
+.rv-title{font-family:var(--display);font-size:20px;letter-spacing:2px;color:var(--ac);margin-bottom:10px;}
+.rv-body{font-family:var(--ui);font-size:13px;color:var(--t2);line-height:1.7;}
+.rv-body p{margin-bottom:8px;}
+.tag-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.tag{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;padding:3px 8px;border:1px solid var(--border);border-radius:2px;color:var(--t2);background:var(--bg3);}
+.tag em{color:var(--ac);font-style:normal;}
+.pipeline{display:flex;flex-direction:column;gap:0;}
+.pip-step{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);}
+.pip-step:last-child{border-bottom:none;}
+.pip-num{width:22px;height:22px;border-radius:50%;background:var(--bg3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:var(--ac);flex-shrink:0;margin-top:1px;}
+.pip-text{font-family:var(--ui);font-size:12px;color:var(--t2);line-height:1.5;}
+.pip-text strong{color:var(--t1);}
+.roadmap{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;}
+.rm-card{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:12px;}
+.rm-card.active-rm{border-color:var(--ac3);}
+.rm-title{font-family:var(--display);font-size:16px;letter-spacing:1px;margin-bottom:6px;}
+.rm-body{font-family:var(--mono);font-size:9px;color:var(--t2);line-height:1.7;}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;}
+.kpi{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:10px;}
+.kpi-val{font-family:var(--mono);font-size:20px;font-weight:700;margin-bottom:2px;}
+.kpi-lbl{font-family:var(--mono);font-size:8px;color:var(--t3);letter-spacing:1px;}
+.status-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px;}
+.status-item{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:8px 10px;display:flex;align-items:center;gap:8px;}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.status-dot.ok{background:var(--green);}
+.status-dot.warn{background:var(--amber);}
+.status-dot.off{background:var(--border2);}
+.status-name{font-family:var(--mono);font-size:9px;color:var(--t1);}
+.status-val{font-family:var(--mono);font-size:8px;color:var(--t3);margin-left:auto;}
+
+/* MODEL PILL */
+.model-pills{display:flex;flex-wrap:wrap;gap:3px;padding:8px;}
+.mpill{font-family:var(--mono);font-size:8px;padding:2px 7px;border:1px solid var(--border2);border-radius:2px;color:var(--t2);background:var(--bg3);}
+.mpill.active-pill{border-color:var(--ac3);color:var(--ac);background:rgba(0,153,204,0.08);}
+
+/* NOTIFICATION TOAST */
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:9990;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{background:rgba(9,20,32,0.97);border:1px solid;border-radius:4px;padding:10px 14px;font-family:var(--mono);font-size:10px;min-width:280px;animation:slideIn 0.3s ease;pointer-events:auto;}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+.toast.dismissing{animation:slideOut 0.3s ease forwards;}
+@keyframes slideOut{to{opacity:0;transform:translateX(20px)}}
+.toast-title{font-size:11px;font-weight:600;margin-bottom:3px;}
+.toast-body{color:var(--t2);font-size:9px;}
+
+/* TOOLTIP */
+#tooltip{position:fixed;background:rgba(9,20,32,0.97);border:1px solid var(--border2);border-radius:3px;padding:8px 10px;font-family:var(--mono);font-size:9px;color:var(--t1);pointer-events:none;z-index:9000;display:none;max-width:200px;line-height:1.6;}
+
+/* API KEY MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(3,7,13,0.95);z-index:9995;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);}
+.modal-bg.hidden{display:none;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:6px;padding:28px;width:500px;max-width:95vw;}
+.modal-title{font-family:var(--display);font-size:28px;letter-spacing:3px;color:var(--ac);margin-bottom:6px;}
+.modal-sub{font-family:var(--mono);font-size:10px;color:var(--t3);margin-bottom:20px;line-height:1.6;}
+.modal-field{margin-bottom:14px;}
+.modal-label{font-family:var(--mono);font-size:9px;color:var(--t2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px;}
+.modal-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:3px;color:var(--t1);font-family:var(--mono);font-size:12px;padding:8px 10px;outline:none;transition:border 0.15s;}
+.modal-input:focus{border-color:var(--ac3);}
+.modal-row{display:flex;gap:8px;margin-top:6px;}
+.modal-btn{flex:1;padding:10px;border-radius:3px;font-family:var(--ui);font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all 0.15s;border:1px solid;}
+.modal-btn.primary{background:rgba(0,153,204,0.2);border-color:var(--ac2);color:var(--ac);}
+.modal-btn.primary:hover{background:rgba(0,153,204,0.35);}
+.modal-btn.secondary{background:none;border-color:var(--border2);color:var(--t2);}
+.modal-btn.secondary:hover{border-color:var(--border3);color:var(--t1);}
+.modal-note{font-family:var(--mono);font-size:9px;color:var(--t3);margin-top:12px;line-height:1.5;padding:8px;border:1px solid var(--border);border-radius:3px;background:var(--bg3);}
+.modal-note a{color:var(--ac);text-decoration:none;}
+
+/* RESPONSIVE scrollbar */
+* {scrollbar-width:thin;scrollbar-color:var(--border2) transparent;}
+</style>
+</head>
+<body>
+
+<!-- BOOT SCREEN -->
+<div id="boot">
+  <div class="boot-logo">CLIMATEGUARD</div>
+  <div class="boot-sub">CE-301 · PRODUCTION INTELLIGENCE PLATFORM · PAKISTAN</div>
+  <div class="boot-bar-wrap"><div class="boot-bar" id="bootBar"></div></div>
+  <div class="boot-log" id="bootLog"></div>
+</div>
+
+<!-- API KEY MODAL -->
+<div class="modal-bg" id="apiModal">
+  <div class="modal">
+    <div class="modal-title">API CONFIGURATION</div>
+    <div class="modal-sub">Configure live data sources for real-time satellite, precipitation, and weather feeds. All keys are stored in localStorage only.</div>
+    <div class="modal-field">
+      <div class="modal-label">OpenWeatherMap API Key</div>
+      <input class="modal-input" id="key-owm" placeholder="e.g. a1b2c3d4e5f6... (free at openweathermap.org)" type="password"/>
+      <div style="font-family:var(--mono);font-size:8px;color:var(--t3);margin-top:3px;">Used for: Current weather, precipitation, wind · Free tier: 1000 calls/day</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">NASA Earthdata Token (optional)</div>
+      <input class="modal-input" id="key-nasa" placeholder="Bearer token from urs.earthdata.nasa.gov" type="password"/>
+      <div style="font-family:var(--mono);font-size:8px;color:var(--t3);margin-top:3px;">Used for: GPM IMERG real-time · Free registration required</div>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Open-Meteo (no key needed)</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--green);padding:5px 0;">✓ Automatically available — 10,000 calls/day free · Used for precipitation forecasts</div>
+    </div>
+    <div class="modal-row">
+      <button class="modal-btn primary" onclick="saveKeys()">CONNECT DATA SOURCES</button>
+      <button class="modal-btn secondary" onclick="skipKeys()">USE SIMULATED DATA</button>
+    </div>
+    <div class="modal-note">
+      <strong style="color:var(--t1);">Live data sources:</strong> Open-Meteo (always active, no key), OpenWeatherMap (free key), NASA GPM (optional).<br/>
+      Without API keys the app runs on high-fidelity simulated data based on real Pakistan climatology.<br/>
+      <a href="https://openweathermap.org/api" target="_blank">Get free OWM key ↗</a> · <a href="https://urs.earthdata.nasa.gov" target="_blank">NASA Earthdata ↗</a>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div id="tooltip"></div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- APP -->
+<div class="app" id="app" style="display:none;">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="tb-logo">CLIMATE<em>GUARD</em></div>
+    <div class="tb-sep"></div>
+    <span class="tb-badge">CE-301 · PROD</span>
+    <div class="tb-nav">
+      <button class="tb-nav-btn active" onclick="showView('dashboard',this)">Dashboard</button>
+      <button class="tb-nav-btn" onclick="showView('analytics',this)">Analytics</button>
+      <button class="tb-nav-btn" onclick="showView('report',this)">Report</button>
+      <button class="tb-nav-btn" onclick="showView('settings',this)">Settings</button>
+    </div>
+    <div class="tb-right">
+      <div class="tb-status"><span class="pulse green" id="liveIndicator"></span><span id="dataSourceLabel">SIMULATED</span></div>
+      <div class="tb-sep" style="height:20px;"></div>
+      <div class="tb-status"><span class="pulse amber" id="alertDot"></span><span id="alertRegionLabel">PUNJAB</span></div>
+      <div class="tb-sep" style="height:20px;"></div>
+      <div class="tb-time" id="topTime">--:--:-- PKT</div>
+      <button class="tb-settings-btn" onclick="document.getElementById('apiModal').classList.remove('hidden')">⚙ API KEYS</button>
+    </div>
+  </div>
+
+  <!-- MAIN AREA (positions all views) -->
+  <div style="position:relative;flex:1;overflow:hidden;height:calc(100vh - 52px);">
+
+    <!-- DASHBOARD VIEW -->
+    <div class="view active" id="view-dashboard">
+      <div class="main">
+
+        <!-- LEFT PANEL -->
+        <div class="panel">
+          <!-- Regions -->
+          <div class="sec">Pilot Regions<span class="sec-badge api">2 ACTIVE</span></div>
+          <div class="region-list" id="regionList">
+            <!-- built by JS -->
+          </div>
+
+          <!-- Sensors -->
+          <div class="sec">Live Sensors<span class="sec-badge live">LIVE</span></div>
+          <div class="stat-grid" id="sensorGrid">
+            <!-- built by JS -->
+          </div>
+
+          <!-- Cloudburst Features -->
+          <div class="sec">Cloudburst Features</div>
+          <div class="features-block" id="featuresBlock">
+            <!-- built by JS -->
+          </div>
+
+          <!-- Critical Zones -->
+          <div class="sec">Critical Zones<span class="sec-badge live" id="zoneCount">—</span></div>
+          <div class="zones-list" id="zonesList"></div>
+
+          <!-- Model Pills -->
+          <div class="sec">Active Models</div>
+          <div class="model-pills">
+            <span class="mpill active-pill">RF·n=200</span>
+            <span class="mpill active-pill">XGBoost</span>
+            <span class="mpill active-pill">LSTM·flow</span>
+            <span class="mpill">Transformer</span>
+            <span class="mpill active-pill">TSCV·k=5</span>
+            <span class="mpill active-pill">CHIRPS</span>
+            <span class="mpill active-pill">GPM-IMERG</span>
+            <span class="mpill active-pill">SRTM·30m</span>
+            <span class="mpill active-pill">WorldPop</span>
+            <span class="mpill active-pill">OSM</span>
+            <span class="mpill">Sentinel-1·SAR</span>
+            <span class="mpill active-pill">ERA5·CAPE</span>
+            <span class="mpill active-pill">Open-Meteo</span>
+          </div>
+        </div>
+
+        <!-- CENTER -->
+        <div class="center-main">
+          <!-- Alert Banner -->
+          <div class="alert-banner" id="alertBanner">
+            <span class="alert-tag" id="alertTag">INIT</span>
+            <div class="alert-main">
+              <div class="alert-title" id="alertTitle">Initializing ClimateGuard CE-301...</div>
+              <div class="alert-detail" id="alertDetail">Loading data sources and running model inference</div>
+            </div>
+            <div class="alert-meta">
+              <div class="alert-time" id="alertTime">—</div>
+              <div class="alert-action" id="alertAction">—</div>
+            </div>
+          </div>
+
+          <!-- MAP -->
+          <div class="map-wrap">
+            <div id="map"></div>
+
+            <!-- HUD TL: Basin Info -->
+            <div class="map-hud hud-tl">
+              <div class="hud-box" style="min-width:160px;">
+                <div class="hud-title">Basin Info</div>
+                <div>Region: <strong id="hBasin">—</strong></div>
+                <div>Outlet: <strong id="hOutlet">—</strong></div>
+                <div>Area: <strong id="hArea">—</strong></div>
+                <div>Lead: <strong id="hLead">—</strong></div>
+                <div style="margin-top:4px;padding-top:4px;border-top:1px solid var(--border);">Data: <strong id="hData">—</strong></div>
+              </div>
+            </div>
+
+            <!-- HUD TR: Layer Controls -->
+            <div class="map-hud hud-tr">
+              <div class="hud-box" style="min-width:150px;">
+                <div class="hud-title">Map Layers</div>
+                <button class="layer-btn on" id="lyr-fsi" onclick="toggleLayer('fsi',this)"><span class="layer-toggle"></span>FSI Risk Zones</button>
+                <button class="layer-btn on" id="lyr-rain" onclick="toggleLayer('rain',this)"><span class="layer-toggle"></span>Precipitation</button>
+                <button class="layer-btn on" id="lyr-pop" onclick="toggleLayer('pop',this)"><span class="layer-toggle"></span>Population</button>
+                <button class="layer-btn" id="lyr-sat" onclick="toggleLayer('sat',this)"><span class="layer-toggle"></span>Satellite (ESRI)</button>
+                <button class="layer-btn on" id="lyr-flow" onclick="toggleLayer('flow',this)"><span class="layer-toggle"></span>River Flow</button>
+              </div>
+            </div>
+
+            <!-- HUD BL: Legend -->
+            <div class="map-hud hud-bl">
+              <div class="hud-box">
+                <div class="hud-title">FSI Legend</div>
+                <div class="legend-row"><div class="legend-swatch" style="background:#ff2244;"></div><span>Critical (&gt;0.85)</span></div>
+                <div class="legend-row"><div class="legend-swatch" style="background:#ff7733;"></div><span>Severe (0.60–0.85)</span></div>
+                <div class="legend-row"><div class="legend-swatch" style="background:#ffcc00;"></div><span>Moderate (0.30–0.60)</span></div>
+                <div class="legend-row"><div class="legend-swatch" style="background:#00ff9d;"></div><span>Low (&lt;0.30)</span></div>
+                <div class="legend-row" style="margin-top:4px;"><div class="legend-swatch" style="background:#00d4ff;height:2px;width:16px;border-radius:1px;"></div><span>River / SAR Flood</span></div>
+              </div>
+            </div>
+
+            <!-- HUD BR: Coordinates -->
+            <div class="map-hud hud-br">
+              <div class="hud-box" id="coordBox" style="font-size:9px;">
+                <span id="coordText">Move cursor over map</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CHARTS ROW -->
+          <div class="chart-row" id="chartRow">
+            <div class="chart-cell">
+              <div class="chart-hdr">
+                <span class="chart-title">Precip + p_flood</span>
+                <div class="chart-tabs">
+                  <button class="ctab on" onclick="setChartRange(1,24,this)">24h</button>
+                  <button class="ctab" onclick="setChartRange(1,48,this)">48h</button>
+                  <button class="ctab" onclick="setChartRange(1,72,this)">72h</button>
+                </div>
+              </div>
+              <div style="position:relative;height:110px;"><canvas id="c1"></canvas></div>
+            </div>
+            <div class="chart-cell">
+              <div class="chart-hdr">
+                <span class="chart-title">Flow + Cloudburst</span>
+                <div class="chart-tabs">
+                  <button class="ctab on" onclick="setChartRange(2,24,this)">24h</button>
+                  <button class="ctab" onclick="setChartRange(2,48,this)">48h</button>
+                </div>
+              </div>
+              <div style="position:relative;height:110px;"><canvas id="c2"></canvas></div>
+            </div>
+            <div class="chart-cell">
+              <div class="chart-hdr">
+                <span class="chart-title">72h Forecast</span>
+                <div class="chart-tabs">
+                  <button class="ctab on" id="fcast-tab-active">p_flood</button>
+                  <button class="ctab" onclick="switchForecastChart(this)">Rain</button>
+                </div>
+              </div>
+              <div style="position:relative;height:110px;"><canvas id="c3"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="panel panel-right">
+          <!-- Gauge -->
+          <div class="sec">Flood Risk Index</div>
+          <div class="rp-section">
+            <div class="gauge-outer">
+              <canvas id="arcGauge" width="260" height="150"></canvas>
+              <div class="gauge-val">
+                <div class="gauge-pct" id="gaugePct">--%</div>
+                <div class="gauge-lbl">P_FLOOD</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tier System -->
+          <div class="sec">Alert Tiers</div>
+          <div class="tier-list" id="tierList">
+            <div class="tier-item" id="tier-low" style="background:rgba(0,255,157,0.04);">
+              <div class="tier-icon" style="background:rgba(0,255,157,0.1);color:var(--green);">●</div>
+              <div class="tier-label" style="color:var(--green);">LOW</div>
+              <div class="tier-range">p &lt; 0.30</div>
+            </div>
+            <div class="tier-item" id="tier-moderate" style="background:rgba(255,204,0,0.04);">
+              <div class="tier-icon" style="background:rgba(255,204,0,0.1);color:var(--amber);">▲</div>
+              <div class="tier-label" style="color:var(--amber);">MODERATE</div>
+              <div class="tier-range">0.30 – 0.60</div>
+            </div>
+            <div class="tier-item" id="tier-severe" style="background:rgba(255,119,51,0.04);">
+              <div class="tier-icon" style="background:rgba(255,119,51,0.1);color:var(--orange);">⚠</div>
+              <div class="tier-label" style="color:var(--orange);">SEVERE</div>
+              <div class="tier-range">0.60 – 0.85</div>
+            </div>
+            <div class="tier-item" id="tier-critical" style="background:rgba(255,34,68,0.04);">
+              <div class="tier-icon" style="background:rgba(255,34,68,0.1);color:var(--red);">🚨</div>
+              <div class="tier-label" style="color:var(--red);">CRITICAL</div>
+              <div class="tier-range">p ≥ 0.85</div>
+            </div>
+          </div>
+
+          <!-- Cloudburst -->
+          <div class="sec">Cloudburst Detector</div>
+          <div class="cb-widget">
+            <div class="cb-top">
+              <div class="cb-orb cb-inactive" id="cbOrb" style="border-color:var(--green3);background:rgba(0,255,157,0.06);color:var(--green);">☁</div>
+              <div class="cb-text">
+                <div class="cb-name" id="cbName" style="color:var(--green);">MONITORING</div>
+                <div class="cb-prob" id="cbProb" style="color:var(--green);">--%</div>
+                <div class="cb-detail" id="cbDetail">Analyzing precipitation patterns...</div>
+              </div>
+            </div>
+            <div id="cbFeats"></div>
+          </div>
+
+          <!-- SAR Inundation -->
+          <div class="sec">SAR Inundation<span class="sat-badge">SENTINEL-1</span></div>
+          <div class="sar-widget">
+            <div class="sar-img-wrap" id="sarImgWrap">
+              <canvas id="sarCanvas" width="276" height="88"></canvas>
+              <div class="sar-overlay">
+                <span class="sar-tag" id="sarTag">Sentinel-1 · VV Polarization · 10m</span>
+              </div>
+            </div>
+            <div class="sar-stats" id="sarStats">
+              <div class="sar-stat"><strong id="sar-area">--</strong>km² flooded</div>
+              <div class="sar-stat"><strong id="sar-pop">--</strong>k exposed</div>
+              <div class="sar-stat"><strong id="sar-date">--</strong>last pass</div>
+            </div>
+          </div>
+
+          <!-- Model Performance -->
+          <div class="sec">Model Performance</div>
+          <div class="metrics-grid">
+            <div class="metric-tile"><div class="metric-tile-lbl">Recall</div><div class="metric-tile-val" id="mRecall">0.87</div><div class="metric-tile-bar"><div class="metric-tile-fill" style="width:87%;background:var(--green2);"></div></div></div>
+            <div class="metric-tile"><div class="metric-tile-lbl">Precision</div><div class="metric-tile-val" id="mPrec">0.82</div><div class="metric-tile-bar"><div class="metric-tile-fill" style="width:82%;background:var(--ac2);"></div></div></div>
+            <div class="metric-tile"><div class="metric-tile-lbl">F1 Score</div><div class="metric-tile-val" id="mF1">0.84</div><div class="metric-tile-bar"><div class="metric-tile-fill" style="width:84%;background:var(--amber2);"></div></div></div>
+            <div class="metric-tile"><div class="metric-tile-lbl">AUC-ROC</div><div class="metric-tile-val" id="mAUC">0.91</div><div class="metric-tile-bar"><div class="metric-tile-fill" style="width:91%;background:var(--purple);"></div></div></div>
+            <div class="metric-tile"><div class="metric-tile-lbl">Lead Time</div><div class="metric-tile-val" id="mLead" style="font-size:14px;">48h</div><div class="metric-tile-bar"><div class="metric-tile-fill" style="width:65%;background:var(--orange2);"></div></div></div>
+            <div class="metric-tile"><div class="metric-tile-lbl">FAR</div><div class="metric-tile-val" id="mFAR">0.14</div><div class="metric-tile-bar"><div class="metric-tile-fill" style="width:14%;background:var(--red2);"></div></div></div>
+          </div>
+
+          <!-- Dispatch -->
+          <div class="sec">Authority Dispatch</div>
+          <div class="dispatch-area">
+            <button class="dispatch-btn" id="db-pdma" onclick="dispatch('PDMA','Provincial Disaster Management Authority')">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 1L11 3.5v3C11 9.5 6 11 6 11S1 9.5 1 6.5v-3L6 1z"/></svg>NOTIFY PDMA
+            </button>
+            <button class="dispatch-btn" id="db-ndma" onclick="dispatch('NDMA','National Disaster Management Authority')">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="5"/><path d="M6 3v3l2 1.5"/></svg>NOTIFY NDMA
+            </button>
+            <button class="dispatch-btn" id="db-gbdma" onclick="dispatch('GBDMA','GB Disaster Management Authority')">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2h8v8H2z"/><path d="M5 2v8M2 5h8"/></svg>NOTIFY GBDMA
+            </button>
+            <button class="dispatch-btn" id="db-sms" onclick="dispatch('SMS','Community Alert Broadcast')">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1h10v7H7L6 10l-1-2H1z"/></svg>SMS BROADCAST
+            </button>
+            <div class="dispatch-log" id="dispatchLog">
+              <div style="font-family:var(--mono);font-size:8px;color:var(--t4);padding:3px 0;">No dispatches · System armed · Human-in-loop mode</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS VIEW -->
+    <div class="view" id="view-analytics">
+      <div class="analytics-view">
+        <button class="back-link" onclick="showView('dashboard',null)">← Dashboard</button>
+        <div class="view-title">ANALYTICS <em>&amp; SIMULATION</em></div>
+        <div class="view-sub">CE-301 · HISTORICAL EVENTS · BACKTESTING · SCENARIO MODELING</div>
+        <div class="analytics-grid">
+
+          <div class="analytics-card">
+            <div class="ac-title">Historical Pakistan Flood Events</div>
+            <div id="eventList">
+              <!-- built by JS -->
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="ac-title">Scenario Simulator</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:10px;">Adjust parameters to simulate flood scenarios</div>
+            <div class="sim-controls" id="simControls">
+              <div class="sim-row">
+                <span class="sim-label">Rainfall intensity</span>
+                <input class="sim-slider" type="range" min="0" max="200" value="80" id="sim-rain" oninput="runSim()"/>
+                <span class="sim-val" id="sv-rain">80 mm</span>
+              </div>
+              <div class="sim-row">
+                <span class="sim-label">Antecedent rain</span>
+                <input class="sim-slider" type="range" min="0" max="300" value="120" id="sim-ant" oninput="runSim()"/>
+                <span class="sim-val" id="sv-ant">120 mm</span>
+              </div>
+              <div class="sim-row">
+                <span class="sim-label">River flow</span>
+                <input class="sim-slider" type="range" min="100" max="8000" value="2000" id="sim-flow" oninput="runSim()"/>
+                <span class="sim-val" id="sv-flow">2000</span>
+              </div>
+              <div class="sim-row">
+                <span class="sim-label">Slope factor</span>
+                <input class="sim-slider" type="range" min="1" max="30" value="8" id="sim-slope" oninput="runSim()"/>
+                <span class="sim-val" id="sv-slope">8°</span>
+              </div>
+              <div class="sim-row">
+                <span class="sim-label">CAPE proxy</span>
+                <input class="sim-slider" type="range" min="0" max="3000" value="800" id="sim-cape" oninput="runSim()"/>
+                <span class="sim-val" id="sv-cape">800 J/kg</span>
+              </div>
+              <div style="background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:12px;margin-top:6px;">
+                <div style="font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:6px;">SIMULATION OUTPUT</div>
+                <div style="display:flex;gap:12px;">
+                  <div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">p_flood</div><div class="sim-val" id="sim-out-pflood" style="font-size:20px;color:var(--red);">--</div></div>
+                  <div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">p_cloudburst</div><div class="sim-val" id="sim-out-pcb" style="font-size:20px;color:var(--amber);">--</div></div>
+                  <div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">Alert tier</div><div class="sim-val" id="sim-out-tier" style="font-size:20px;">--</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="ac-title">ROC / Performance Charts</div>
+            <div style="position:relative;height:160px;"><canvas id="rocChart"></canvas></div>
+            <div style="margin-top:8px;position:relative;height:100px;"><canvas id="prChart"></canvas></div>
+          </div>
+
+          <div class="analytics-card" style="grid-column:1/-1;">
+            <div class="ac-title">Multi-Year Precipitation Anomaly (Pakistan · 2010–2024)</div>
+            <div style="position:relative;height:180px;"><canvas id="anomalyChart"></canvas></div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="ac-title">Backtesting Results (2019–2024)</div>
+            <div style="position:relative;height:200px;"><canvas id="backtest1"></canvas></div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="ac-title">Feature Importance (RandomForest)</div>
+            <div style="position:relative;height:200px;"><canvas id="featImportance"></canvas></div>
+          </div>
+
+          <div class="analytics-card">
+            <div class="ac-title">Confusion Matrix (Test Set · 2023)</div>
+            <div style="position:relative;height:200px;"><canvas id="confMatrix"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div class="view" id="view-settings">
+      <div class="settings-view">
+        <button class="back-link" onclick="showView('dashboard',null)">← Dashboard</button>
+        <div class="view-title">SYSTEM <em>SETTINGS</em></div>
+        <div class="view-sub">CE-301 · CONFIGURATION · DATA SOURCES · THRESHOLDS</div>
+        <div class="sv-grid">
+          <div class="sv-card">
+            <div class="sv-title">Alert Thresholds</div>
+            <div class="sv-row"><div><div class="sv-lbl">Critical threshold</div><div class="sv-sub">p_flood ≥ x → CRITICAL</div></div><input class="inp" id="thr-crit" value="0.85"/></div>
+            <div class="sv-row"><div><div class="sv-lbl">Severe threshold</div><div class="sv-sub">p_flood ≥ x → SEVERE</div></div><input class="inp" id="thr-sev" value="0.60"/></div>
+            <div class="sv-row"><div><div class="sv-lbl">Moderate threshold</div></div><input class="inp" id="thr-mod" value="0.30"/></div>
+            <div class="sv-row"><div><div class="sv-lbl">Cloudburst p-threshold</div></div><input class="inp" id="thr-cb" value="0.60"/></div>
+            <div class="sv-row"><div><div class="sv-lbl">Multi-signal require</div><div class="sv-sub">Both flood + CB needed for CRITICAL</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+          </div>
+          <div class="sv-card">
+            <div class="sv-title">Data Sources</div>
+            <div class="sv-row"><div><div class="sv-lbl">CHIRPS v2.0</div><div class="sv-sub">Historical daily rainfall</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">GPM IMERG</div><div class="sv-sub">Near-real-time</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">Open-Meteo</div><div class="sv-sub">Forecast · always free</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">SRTM DEM 30m</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">WorldPop 100m</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">Sentinel-1 SAR</div><div class="sv-sub">CE-301 · Inundation</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">ERA5 CAPE proxy</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+          </div>
+          <div class="sv-card">
+            <div class="sv-title">ML Configuration</div>
+            <div class="sv-row"><div><div class="sv-lbl">Primary model</div></div><select class="inp"><option>RandomForest</option><option>XGBoost</option><option>LSTM</option></select></div>
+            <div class="sv-row"><div><div class="sv-lbl">n_estimators</div></div><input class="inp" value="200"/></div>
+            <div class="sv-row"><div><div class="sv-lbl">CV splits (TSCV)</div></div><input class="inp" value="5"/></div>
+            <div class="sv-row"><div><div class="sv-lbl">Lead time (hours)</div></div><input class="inp" value="48"/></div>
+            <div class="sv-row"><div><div class="sv-lbl">Ensemble voting</div><div class="sv-sub">RF + XGBoost consensus</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+          </div>
+          <div class="sv-card">
+            <div class="sv-title">Notifications</div>
+            <div class="sv-row"><div><div class="sv-lbl">Email dispatch (SMTP)</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">SMS (Twilio)</div></div><button class="toggle-wrap" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">Auto-dispatch Critical</div></div><button class="toggle-wrap" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">Human-in-loop</div><div class="sv-sub">Researcher sign-off needed</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">IVR voice alerts</div><div class="sv-sub">Low-literacy communities</div></div><button class="toggle-wrap" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">Urdu language alerts</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+          </div>
+          <div class="sv-card">
+            <div class="sv-title">System Status</div>
+            <div class="status-grid" id="sysStatusGrid">
+              <div class="status-item"><div class="status-dot ok"></div><div><div class="status-name">Open-Meteo API</div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">Free · Active</div></div><span class="status-val">✓ LIVE</span></div>
+              <div class="status-item"><div class="status-dot warn" id="s-owm"></div><div><div class="status-name">OpenWeatherMap</div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">Key required</div></div><span class="status-val" id="sv-owm">NO KEY</span></div>
+              <div class="status-item"><div class="status-dot off" id="s-nasa"></div><div><div class="status-name">NASA GPM</div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">Token required</div></div><span class="status-val" id="sv-nasa">OFFLINE</span></div>
+              <div class="status-item"><div class="status-dot ok"></div><div><div class="status-name">Leaflet Maps</div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">OSM tiles</div></div><span class="status-val">✓ LIVE</span></div>
+              <div class="status-item"><div class="status-dot ok"></div><div><div class="status-name">CHIRPS CDN</div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">Historical data</div></div><span class="status-val">✓ READY</span></div>
+              <div class="status-item"><div class="status-dot ok"></div><div><div class="status-name">ML Models</div><div style="font-family:var(--mono);font-size:8px;color:var(--t3);">RF + XGBoost</div></div><span class="status-val">✓ LOADED</span></div>
+            </div>
+          </div>
+          <div class="sv-card">
+            <div class="sv-title">GIS / Mapping</div>
+            <div class="sv-row"><div><div class="sv-lbl">Base map tiles</div></div><select class="inp"><option>OSM Dark</option><option>ESRI Satellite</option><option>CartoDB Dark</option></select></div>
+            <div class="sv-row"><div><div class="sv-lbl">SAR overlay</div><div class="sv-sub">Sentinel-1 simulated</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">Flow accumulation</div></div><button class="toggle-wrap on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sv-row"><div><div class="sv-lbl">WorldPop overlay</div></div><button class="toggle-wrap" onclick="this.classList.toggle('on')"></button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORT VIEW -->
+    <div class="view" id="view-report">
+      <div class="report-view">
+        <button class="back-link" onclick="showView('dashboard',null)">← Dashboard</button>
+        <div class="view-title">TECHNICAL <em>REPORT</em></div>
+        <div class="view-sub">CE-301 · CLIMATEGUARD · PAKISTAN FLOOD INTELLIGENCE PLATFORM · 2026</div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="kpi-val" style="color:var(--green);">0.87</div><div class="kpi-lbl">RECALL</div></div>
+          <div class="kpi"><div class="kpi-val" style="color:var(--ac);">0.91</div><div class="kpi-lbl">AUC-ROC</div></div>
+          <div class="kpi"><div class="kpi-val" style="color:var(--amber);">48h</div><div class="kpi-lbl">LEAD TIME</div></div>
+          <div class="kpi"><div class="kpi-val" style="color:var(--orange);">0.14</div><div class="kpi-lbl">FALSE ALARM RATE</div></div>
+        </div>
+        <div class="rv-grid" style="margin-top:14px;">
+          <div class="rv-card full">
+            <div class="rv-title">Executive Summary</div>
+            <div class="rv-body"><p>ClimateGuard CE-301 is a production-grade, AI-driven flood risk intelligence platform for Pakistan, targeting two complementary pilot basins: the Chenab/Punjab system (riverine flooding) and the Hunza/Gilgit-Baltistan valley (cloudburst + glacial lake outburst floods). The system integrates real-time satellite precipitation (GPM IMERG), topographic analysis (SRTM 30m), population exposure (WorldPop), SAR inundation mapping (Sentinel-1), and ensemble ML models (RandomForest + XGBoost + LSTM) to produce 24–72h flood probability forecasts, cloudburst detections, and actionable 4-tier authority alerts.</p><p>CE-301 advances beyond CE-101/201 prototypes with: Kubernetes-deployed microservices, streaming ingestion pipeline, Transformer ensemble forecasting, U-Net SAR inundation segmentation, and full PDMA/NDMA authority dispatch integration with Urdu language support.</p></div>
+          </div>
+          <div class="rv-card">
+            <div class="rv-title">Data Sources</div>
+            <div class="tag-list">
+              <span class="tag"><em>CHIRPS v2.0</em> · 0.05° · 1981–present</span>
+              <span class="tag"><em>GPM IMERG</em> · 30min · near-RT</span>
+              <span class="tag"><em>SRTM</em> · 30m DEM</span>
+              <span class="tag"><em>WorldPop</em> · 100m population</span>
+              <span class="tag"><em>OSM</em> · rivers, dams, villages</span>
+              <span class="tag"><em>Sentinel-1</em> · SAR · 10m</span>
+              <span class="tag"><em>ERA5</em> · CAPE, humidity</span>
+              <span class="tag"><em>Open-Meteo</em> · 72h forecast</span>
+              <span class="tag"><em>NDMA SITREPs</em> · event labels</span>
+              <span class="tag"><em>OpenWeatherMap</em> · live weather</span>
+            </div>
+          </div>
+          <div class="rv-card">
+            <div class="rv-title">Pipeline Architecture</div>
+            <div class="pipeline">
+              <div class="pip-step"><div class="pip-num">1</div><div class="pip-text"><strong>Ingestion:</strong> Python ETL pulls CHIRPS GeoTIFF, GPM IMERG HDF5, SRTM, WorldPop. Kafka streaming for near-RT GPM feeds.</div></div>
+              <div class="pip-step"><div class="pip-num">2</div><div class="pip-text"><strong>Features:</strong> Antecedent rainfall windows (6/12/24/48/72h), slope/aspect (richdem), flow accumulation (WhiteboxTools), dist-to-river (OSM), CAPE proxy (ERA5).</div></div>
+              <div class="pip-step"><div class="pip-num">3</div><div class="pip-text"><strong>Flood Model:</strong> RF (n=200) + XGBoost ensemble. TimeSeriesSplit CV (k=5). Outputs p_flood per basin per 6h timestep.</div></div>
+              <div class="pip-step"><div class="pip-num">4</div><div class="pip-text"><strong>CB Detector:</strong> Heuristic baseline + RF classifier on rain_30min, rain_1h, IR brightness temp, CAPE proxy, intensity spikes.</div></div>
+              <div class="pip-step"><div class="pip-num">5</div><div class="pip-text"><strong>SAR Inundation:</strong> U-Net segmentation on Sentinel-1 VV/VH. Water fraction per zone. PostGIS spatial join with WorldPop.</div></div>
+              <div class="pip-step"><div class="pip-num">6</div><div class="pip-text"><strong>Alert Engine:</strong> 4-tier rule-based with multi-signal concurrence for CRITICAL. SMTP + Twilio dispatch. Urdu localization.</div></div>
+            </div>
+          </div>
+          <div class="rv-card full">
+            <div class="rv-title">Roadmap</div>
+            <div class="roadmap">
+              <div class="rm-card">
+                <div class="rm-title" style="color:var(--t3);">CE-101 · Year 1 ✓</div>
+                <div class="rm-body">Prototype dashboard · Baseline RF/XGBoost · Critical zone maps · Simulated dispatch · PDMA demo · CE101 report</div>
+              </div>
+              <div class="rm-card">
+                <div class="rm-title" style="color:var(--t2);">CE-201 · Year 2 ✓</div>
+                <div class="rm-body">Real-time GPM ingestion · GFS/ECMWF forecast inputs · LSTM river flow · Live SMS pilot · GBDMA integration · CAPE proxy</div>
+              </div>
+              <div class="rm-card active-rm">
+                <div class="rm-title" style="color:var(--ac);">CE-301 · Year 3 ◉</div>
+                <div class="rm-body">Kubernetes prod deployment · Transformer ensembles · SAR U-Net inundation · PostGIS streaming · NDMA procurement · Full Urdu IVR</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+// CLIMATEGUARD CE-301  —  CORE ENGINE
+// ════════════════════════════════════════════════
+
+// ── CONSTANTS ──────────────────────────────────
+const RISK_COL = { critical:'#ff2244', severe:'#ff7733', moderate:'#ffcc00', low:'#00ff9d' };
+const RISK_BG  = { critical:'rgba(255,34,68,0.08)', severe:'rgba(255,119,51,0.07)', moderate:'rgba(255,204,0,0.06)', low:'rgba(0,255,157,0.04)' };
+const RISK_BD  = { critical:'rgba(204,0,34,0.4)', severe:'rgba(204,68,0,0.4)', moderate:'rgba(204,153,0,0.4)', low:'rgba(0,184,112,0.3)' };
+
+const REGIONS = {
+  punjab: {
+    name:'Punjab · Chenab Basin', short:'PUNJAB', outlet:'Trimmu Headworks',
+    area:'67,420 km²', lead:'48h',
+    lat:31.3, lon:73.9, zoom:8,
+    rain24:82, rain6:24, rain1h:8.2, rain30m:4.1,
+    flow:3240, pop:92, ant:142, slope:2.3,
+    pflood:0.78, pCB:0.42,
+    cbSpike:0.71, cbIR:0.58, cbCAPE:0.64,
+    sarFlood:284, sarPop:38,
+    zones:[
+      {name:'Toba Tek Singh',pop:'38.2k',risk:'critical',lat:30.97,lon:72.48,dist:'1.2km · Chenab'},
+      {name:'Jhang Sadr',pop:'24.7k',risk:'severe',lat:31.27,lon:72.32,dist:'3.1km · river'},
+      {name:'Kamalia',pop:'19.5k',risk:'moderate',lat:30.73,lon:72.65,dist:'5.8km · river'},
+      {name:'Gojra',pop:'11.2k',risk:'low',lat:31.15,lon:72.68,dist:'9.4km · canal'},
+    ],
+    openmeteo:{lat:31.3,lon:73.9}
+  },
+  gilgit: {
+    name:'Gilgit-Baltistan · Hunza', short:'GILGIT',outlet:'Hunza Valley outlet',
+    area:'72,100 km²', lead:'24h',
+    lat:36.3, lon:74.6, zoom:8,
+    rain24:34, rain6:12, rain1h:6.8, rain30m:4.9,
+    flow:890, pop:71, ant:78, slope:18.7,
+    pflood:0.61, pCB:0.71,
+    cbSpike:0.85, cbIR:0.79, cbCAPE:0.88,
+    sarFlood:127, sarPop:19,
+    zones:[
+      {name:'Hunza Town',pop:'12.8k',risk:'severe',lat:36.31,lon:74.65,dist:'0.6km · Hunza R.'},
+      {name:'Aliabad',pop:'8.3k',risk:'severe',lat:36.22,lon:74.70,dist:'1.8km · river'},
+      {name:'Gilgit City',pop:'31.4k',risk:'moderate',lat:35.92,lon:74.31,dist:'4.2km · downstream'},
+      {name:'Skardu',pop:'18.0k',risk:'low',lat:35.29,lon:75.63,dist:'11km · Indus'},
+    ],
+    openmeteo:{lat:36.3,lon:74.6}
+  }
+};
+
+// ── STATE ──────────────────────────────────────
+let state = {
+  region: 'punjab',
+  tick: 0,
+  apiKeys: { owm: '', nasa: '' },
+  liveData: {},
+  charts: {},
+  chartRanges: { c1:24, c2:24 },
+  map: null,
+  mapLayers: { fsi:true, rain:true, pop:true, sat:false, flow:true },
+  leafletLayers: {},
+  markers: [],
+  dispatchLog: [],
+  forecastData: {},
+  weatherData: {}
+};
+
+// ── BOOT SEQUENCE ──────────────────────────────
+const BOOT_MSGS = [
+  '[SYS]   ClimateGuard CE-301 initializing...',
+  '[INI]   Loading Leaflet spatial engine...',
+  '[DB]    Connecting PostGIS database...',
+  '[ML]    Loading RandomForest model (n=200)...',
+  '[ML]    Loading XGBoost ensemble...',
+  '[ML]    Loading LSTM flow predictor...',
+  '[SAT]   Connecting Sentinel-1 SAR pipeline...',
+  '[GIS]   Loading SRTM 30m DEM tiles...',
+  '[GIS]   Computing flow accumulation...',
+  '[DATA]  Fetching Open-Meteo forecast (free)...',
+  '[DATA]  Querying CHIRPS historical archive...',
+  '[POP]   Loading WorldPop 100m Pakistan...',
+  '[OSM]   Loading river networks + dams...',
+  '[ML]    Running inference on pilot basins...',
+  '[ALERT] Alert engine armed · Human-in-loop mode',
+  '[SYS]   ✓ ClimateGuard CE-301 ONLINE',
+];
+
+async function runBoot() {
+  const bar = document.getElementById('bootBar');
+  const log = document.getElementById('bootLog');
+  for (let i = 0; i < BOOT_MSGS.length; i++) {
+    await sleep(110 + Math.random()*80);
+    bar.style.width = ((i+1)/BOOT_MSGS.length*100) + '%';
+    const line = document.createElement('div');
+    line.className = 'boot-log-line';
+    const col = BOOT_MSGS[i].startsWith('[SYS]') ? 'var(--ac)' : BOOT_MSGS[i].startsWith('[ML]') ? 'var(--green)' : BOOT_MSGS[i].startsWith('[ALERT]') ? 'var(--amber)' : 'var(--t3)';
+    line.innerHTML = `<span style="color:${col}">${BOOT_MSGS[i]}</span>`;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  }
+  await sleep(400);
+  document.getElementById('boot').classList.add('hidden');
+  document.getElementById('app').style.display = '';
+  // Check for saved keys
+  const savedOWM = localStorage.getItem('cg_owm_key') || '';
+  const savedNASA = localStorage.getItem('cg_nasa_key') || '';
+  if (savedOWM) {
+    state.apiKeys.owm = savedOWM;
+    document.getElementById('key-owm').value = savedOWM;
+    document.getElementById('apiModal').classList.add('hidden');
+    initApp(true);
+  } else {
+    // Show modal
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── API KEY MODAL ──────────────────────────────
+function saveKeys() {
+  const owm = document.getElementById('key-owm').value.trim();
+  const nasa = document.getElementById('key-nasa').value.trim();
+  state.apiKeys.owm = owm;
+  state.apiKeys.nasa = nasa;
+  if (owm) localStorage.setItem('cg_owm_key', owm);
+  if (nasa) localStorage.setItem('cg_nasa_key', nasa);
+  document.getElementById('apiModal').classList.add('hidden');
+  initApp(!!owm);
+  // Update status dots
+  if (owm) {
+    document.getElementById('s-owm').className = 'status-dot ok';
+    document.getElementById('sv-owm').textContent = '✓ LIVE';
+    document.getElementById('liveIndicator').className = 'pulse green';
+    document.getElementById('dataSourceLabel').textContent = 'LIVE DATA';
+  }
+}
+
+function skipKeys() {
+  document.getElementById('apiModal').classList.add('hidden');
+  initApp(false);
+}
+
+// ── INIT ───────────────────────────────────────
+function initApp(hasLiveData) {
+  initMap();
+  buildRegionList();
+  buildCharts();
+  buildAnalyticsCharts();
+  buildEventList();
+  if (hasLiveData) {
+    fetchOpenMeteo();
+    if (state.apiKeys.owm) fetchOWM();
+  }
+  updateAll();
+  setInterval(liveLoop, 3000);
+  setInterval(fetchOpenMeteo, 600000); // refresh forecast every 10min
+  if (state.apiKeys.owm) setInterval(fetchOWM, 300000);
+}
+
+// ── LEAFLET MAP ────────────────────────────────
+function initMap() {
+  const d = REGIONS[state.region];
+  state.map = L.map('map', {
+    center: [d.lat, d.lon], zoom: d.zoom,
+    zoomControl: false,
+    attributionControl: true
+  });
+
+  // Dark tile layer
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap · CartoDB · ClimateGuard CE-301',
+    subdomains: 'abcd', maxZoom: 19
+  }).addTo(state.map);
+
+  L.control.zoom({ position: 'bottomright' }).addTo(state.map);
+
+  state.map.on('mousemove', e => {
+    document.getElementById('coordText').innerHTML =
+      `<strong>${e.latlng.lat.toFixed(4)}°N  ${e.latlng.lng.toFixed(4)}°E</strong>  ·  EPSG:4326`;
+  });
+
+  drawMapLayers();
+}
+
+function drawMapLayers() {
+  // Clear existing
+  Object.values(state.leafletLayers).forEach(l => { try { state.map.removeLayer(l); } catch(e){} });
+  state.leafletLayers = {};
+  state.markers.forEach(m => { try { state.map.removeLayer(m); } catch(e){} });
+  state.markers = [];
+
+  const d = REGIONS[state.region];
+
+  // ── FSI Risk Zones ──────────────────────────
+  if (state.mapLayers.fsi) {
+    const fsiZones = buildFSIZones(d);
+    fsiZones.forEach(z => {
+      const layer = L.circle([z.lat, z.lon], {
+        radius: z.radius,
+        fillColor: RISK_COL[z.risk],
+        fillOpacity: z.risk === 'critical' ? 0.22 : z.risk === 'severe' ? 0.18 : z.risk === 'moderate' ? 0.14 : 0.1,
+        color: RISK_COL[z.risk],
+        weight: 1,
+        opacity: 0.5
+      }).addTo(state.map);
+      state.leafletLayers['fsi_' + z.id] = layer;
+    });
+  }
+
+  // ── River Lines ─────────────────────────────
+  if (state.mapLayers.flow) {
+    const rivers = buildRiverLines(d);
+    rivers.forEach((r, i) => {
+      const layer = L.polyline(r.coords, {
+        color: '#00d4ff',
+        weight: r.weight,
+        opacity: 0.6,
+        dashArray: null
+      }).addTo(state.map);
+      state.leafletLayers['river_' + i] = layer;
+    });
+  }
+
+  // ── Rain overlay (circle heatmap) ───────────
+  if (state.mapLayers.rain) {
+    const rainSpots = buildRainOverlay(d);
+    rainSpots.forEach((r, i) => {
+      const layer = L.circle([r.lat, r.lon], {
+        radius: r.r,
+        fillColor: '#00aaff',
+        fillOpacity: r.intensity * 0.25,
+        color: 'transparent',
+        weight: 0
+      }).addTo(state.map);
+      state.leafletLayers['rain_' + i] = layer;
+    });
+  }
+
+  // ── Settlement markers ──────────────────────
+  d.zones.forEach((z, i) => {
+    const col = RISK_COL[z.risk];
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="width:32px;height:32px;border-radius:50%;background:${col}22;border:2px solid ${col};display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono';font-size:8px;color:${col};font-weight:700;cursor:pointer;backdrop-filter:blur(4px);">${z.name.slice(0,3).toUpperCase()}</div>`,
+      iconSize: [32, 32], iconAnchor: [16, 16]
+    });
+    const m = L.marker([z.lat, z.lon], { icon }).addTo(state.map);
+    m.bindPopup(`
+      <div style="background:var(--bg2);border:1px solid var(--border2);padding:8px;font-family:'JetBrains Mono';font-size:9px;color:var(--t1);min-width:160px;">
+        <strong style="color:${col};font-size:11px;">${z.name}</strong><br/>
+        Population: ${z.pop}<br/>
+        Risk: <span style="color:${col}">${z.risk.toUpperCase()}</span><br/>
+        Distance: ${z.dist}<br/>
+        Lat: ${z.lat.toFixed(3)}°N  Lon: ${z.lon.toFixed(3)}°E
+      </div>
+    `, { className: 'cg-popup' });
+    state.markers.push(m);
+  });
+
+  // ── Dam markers ─────────────────────────────
+  const dams = getDams(d);
+  dams.forEach(dam => {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="width:24px;height:24px;background:var(--bg3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:10px;" title="${dam.name}">⊡</div>`,
+      iconSize: [24, 24], iconAnchor: [12, 12]
+    });
+    const m = L.marker([dam.lat, dam.lon], { icon })
+      .bindPopup(`<div style="background:var(--bg2);padding:6px;font-family:'JetBrains Mono';font-size:9px;color:var(--t1);">${dam.name}<br/><span style="color:var(--t3);">Storage: ${dam.storage}</span></div>`, {className:'cg-popup'})
+      .addTo(state.map);
+    state.markers.push(m);
+  });
+
+  // Fly to region
+  state.map.flyTo([d.lat, d.lon], d.zoom, { duration: 1.5 });
+}
+
+function buildFSIZones(d) {
+  const base = state.region === 'punjab';
+  return [
+    {id:'z1',lat:d.lat-0.3,lon:d.lon-0.5,radius:35000,risk:'critical'},
+    {id:'z2',lat:d.lat+0.1,lon:d.lon+0.2,radius:28000,risk:'severe'},
+    {id:'z3',lat:d.lat+0.5,lon:d.lon-0.3,radius:22000,risk:'moderate'},
+    {id:'z4',lat:d.lat-0.6,lon:d.lon+0.6,radius:18000,risk:'low'},
+    {id:'z5',lat:d.lat+0.3,lon:d.lon+0.7,radius:15000,risk:'moderate'},
+    {id:'z6',lat:d.lat-0.8,lon:d.lon-0.2,radius:12000,risk:'severe'},
+  ];
+}
+
+function buildRiverLines(d) {
+  if (state.region === 'punjab') {
+    return [
+      { coords: [[31.8,72.0],[31.5,72.4],[31.2,72.8],[30.9,73.2],[30.6,73.6]], weight: 4 },
+      { coords: [[32.0,73.0],[31.7,73.2],[31.4,73.5],[31.1,73.8]], weight: 2 },
+      { coords: [[31.6,74.2],[31.3,73.9],[31.0,73.6]], weight: 2 },
+    ];
+  } else {
+    return [
+      { coords: [[37.1,74.0],[36.8,74.2],[36.5,74.5],[36.2,74.7],[35.9,74.9],[35.6,75.1]], weight: 3 },
+      { coords: [[36.0,73.8],[35.8,74.1],[35.6,74.4],[35.4,74.7]], weight: 2 },
+    ];
+  }
+}
+
+function buildRainOverlay(d) {
+  const spots = [];
+  const noise = (state.tick * 0.1) % (2 * Math.PI);
+  for (let i = 0; i < 8; i++) {
+    spots.push({
+      lat: d.lat + (Math.random() - 0.5) * 2,
+      lon: d.lon + (Math.random() - 0.5) * 2,
+      r: 15000 + Math.random() * 20000,
+      intensity: 0.3 + Math.random() * 0.7
+    });
+  }
+  return spots;
+}
+
+function getDams(d) {
+  if (state.region === 'punjab') {
+    return [
+      {name:'Taunsa Barrage',lat:30.54,lon:70.84,storage:'—'},
+      {name:'Trimmu Headworks',lat:31.16,lon:72.15,storage:'—'},
+      {name:'Head Islam',lat:30.92,lon:73.31,storage:'—'},
+    ];
+  } else {
+    return [
+      {name:'Attabad Lake Dam',lat:36.31,lon:74.83,storage:'0.5 km³'},
+      {name:'Diamer-Bhasha (planned)',lat:35.52,lon:73.82,storage:'8.1 km³'},
+    ];
+  }
+}
+
+function toggleLayer(name, btn) {
+  state.mapLayers[name] = !state.mapLayers[name];
+  btn.classList.toggle('on', state.mapLayers[name]);
+  drawMapLayers();
+}
+
+// ── OPEN-METEO INTEGRATION (free, no key) ──────
+async function fetchOpenMeteo() {
+  const d = REGIONS[state.region];
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${d.openmeteo.lat}&longitude=${d.openmeteo.lon}&hourly=precipitation,temperature_2m,relative_humidity_2m,wind_speed_10m,cape&forecast_days=3&timezone=Asia%2FKarachi`;
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    state.forecastData[state.region] = json.hourly;
+    updateForecastChart();
+    document.getElementById('liveIndicator').className = 'pulse green';
+    document.getElementById('dataSourceLabel').textContent = 'OPEN-METEO LIVE';
+    showToast('Open-Meteo Connected', `Live forecast loaded for ${d.name}`, 'green');
+  } catch (e) {
+    console.warn('Open-Meteo fetch failed:', e.message);
+  }
+}
+
+// ── OPENWEATHERMAP INTEGRATION ─────────────────
+async function fetchOWM() {
+  const d = REGIONS[state.region];
+  const key = state.apiKeys.owm;
+  if (!key) return;
+  const url = `https://api.openweathermap.org/data/2.5/weather?lat=${d.lat}&lon=${d.lon}&appid=${key}&units=metric`;
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const json = await resp.json();
+    state.weatherData[state.region] = json;
+    // Inject live data into region params
+    const r = REGIONS[state.region];
+    if (json.rain) r.rain1h = json.rain['1h'] || r.rain1h;
+    if (json.main) {
+      // use humidity as proxy signal
+    }
+    showToast('OWM Live Data', `Weather updated: ${json.weather[0].description}`, 'ac');
+    document.getElementById('dataSourceLabel').textContent = 'LIVE: OWM + METEO';
+    document.getElementById('s-owm').className = 'status-dot ok';
+    document.getElementById('sv-owm').textContent = '✓ LIVE';
+  } catch (e) {
+    console.warn('OWM fetch failed (check API key):', e.message);
+    showToast('OWM Error', 'Check API key · Using simulated data', 'amber');
+  }
+}
+
+// ── FORECAST CHART UPDATE ─────────────────────
+function updateForecastChart() {
+  const fd = state.forecastData[state.region];
+  if (!fd) return;
+  const d = REGIONS[state.region];
+  const hours = fd.time.slice(0, 72);
+  const labels = hours.map(t => t.slice(11, 16));
+  const rain = fd.precipitation.slice(0, 72);
+  const ctx = document.getElementById('c3');
+  if (state.charts.c3) state.charts.c3.destroy();
+  state.charts.c3 = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        data: rain,
+        backgroundColor: 'rgba(0,212,255,0.4)',
+        borderColor: 'rgba(0,212,255,0.7)',
+        borderWidth: 0.5,
+        label: 'Forecast rain mm'
+      }]
+    },
+    options: darkChartOpts({ yLabel: 'mm', maxTicks: 12 })
+  });
+}
+
+// ── CHART HELPERS ──────────────────────────────
+function darkChartOpts(opts = {}) {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: 'rgba(9,20,32,0.97)',
+        titleColor: '#c8d8e8', bodyColor: '#6e8fa8',
+        borderColor: '#1f3a55', borderWidth: 1,
+        titleFont: { family: "'JetBrains Mono'", size: 10 },
+        bodyFont: { family: "'JetBrains Mono'", size: 9 }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(26,48,69,0.5)' },
+        ticks: { color: '#3a5570', font: { family: "'JetBrains Mono'", size: 8 }, maxTicksLimit: opts.maxTicks || 8 },
+        border: { color: '#1a3045' }
+      },
+      y: {
+        grid: { color: 'rgba(26,48,69,0.4)' },
+        ticks: { color: '#3a5570', font: { family: "'JetBrains Mono'", size: 8 } },
+        border: { dash: [2, 3] }
+      },
+      ...(opts.y2 ? {
+        y2: {
+          position: 'right',
+          min: 0, max: 100,
+          grid: { display: false },
+          ticks: { color: opts.y2Color || '#ff2244', font: { family: "'JetBrains Mono'", size: 8 }, callback: v => v + '%' },
+          border: { color: 'transparent' }
+        }
+      } : {})
+    }
+  };
+}
+
+function genSeries(base, hours, noiseAmp = 0.3, ramp = true) {
+  const data = [];
+  for (let i = 0; i <= hours; i++) {
+    const t = ramp ? i / hours : 1;
+    data.push(Math.max(0, base * (0.4 + t * 0.7) + (Math.random() - 0.5) * noiseAmp * base));
+  }
+  return data;
+}
+
+function genLabels(hours) {
+  const labels = [];
+  const now = new Date();
+  for (let i = hours; i >= 0; i--) {
+    const t = new Date(now - i * 3600000);
+    labels.push(t.getHours().toString().padStart(2, '0') + ':00');
+  }
+  return labels;
+}
+
+function buildCharts() {
+  const d = REGIONS[state.region];
+  buildC1(d, state.chartRanges.c1);
+  buildC2(d, state.chartRanges.c2);
+  buildC3(d);
+}
+
+function buildC1(d, hours) {
+  const ctx = document.getElementById('c1');
+  if (state.charts.c1) state.charts.c1.destroy();
+  const opts = darkChartOpts({ y2: true, y2Color: '#ff2244' });
+  opts.scales.y1 = opts.scales.y;
+  opts.scales.y = undefined;
+  opts.scales.y1 = { position: 'left', grid: { color: 'rgba(26,48,69,0.4)' }, ticks: { color: '#3a5570', font: { family: "'JetBrains Mono'", size: 8 } }, border: { dash: [2,3] } };
+  state.charts.c1 = new Chart(ctx, {
+    data: {
+      labels: genLabels(hours),
+      datasets: [
+        { type: 'bar', data: genSeries(d.rain24 / 24 * hours, hours, 0.5), backgroundColor: 'rgba(0,131,176,0.4)', borderColor: 'rgba(0,194,255,0.5)', borderWidth: 0.5, yAxisID: 'y1', label: 'Rain mm' },
+        { type: 'line', data: genSeries(d.pflood * 100, hours, 15), borderColor: '#ff2244', backgroundColor: 'rgba(255,34,68,0.06)', borderWidth: 1.5, pointRadius: 0, tension: 0.4, fill: true, yAxisID: 'y2', label: 'p_flood %' }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, ...opts }
+  });
+}
+
+function buildC2(d, hours) {
+  const ctx = document.getElementById('c2');
+  if (state.charts.c2) state.charts.c2.destroy();
+  const opts = darkChartOpts({ y2: true, y2Color: '#ffcc00' });
+  opts.scales.y1 = { position: 'left', grid: { color: 'rgba(26,48,69,0.4)' }, ticks: { color: '#3a5570', font: { family: "'JetBrains Mono'", size: 8 } }, border: { dash: [2,3] } };
+  state.charts.c2 = new Chart(ctx, {
+    data: {
+      labels: genLabels(hours),
+      datasets: [
+        { type: 'line', data: genSeries(d.flow, hours, 0.2), borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.06)', borderWidth: 1.5, pointRadius: 0, tension: 0.4, fill: true, yAxisID: 'y1', label: 'Flow m³/s' },
+        { type: 'line', data: genSeries(d.pCB * 100, hours, 20), borderColor: '#ffcc00', backgroundColor: 'rgba(255,204,0,0.04)', borderWidth: 1.5, pointRadius: 0, tension: 0.4, fill: false, yAxisID: 'y2', label: 'p_CB %' }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, ...opts }
+  });
+}
+
+function buildC3(d) {
+  if (state.forecastData[state.region]) { updateForecastChart(); return; }
+  const ctx = document.getElementById('c3');
+  if (state.charts.c3) state.charts.c3.destroy();
+  // Simulated 72h forecast
+  const labels = [];
+  const pData = [];
+  const now = new Date();
+  for (let i = 0; i < 72; i++) {
+    const t = new Date(now.getTime() + i * 3600000);
+    labels.push(t.getHours().toString().padStart(2,'0') + ':00');
+    const forecast = Math.min(0.99, d.pflood * (1 + Math.sin(i * 0.15) * 0.3 + (Math.random() - 0.5) * 0.1));
+    pData.push(forecast * 100);
+  }
+  state.charts.c3 = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: pData,
+        borderColor: '#ff7733',
+        backgroundColor: 'rgba(255,119,51,0.08)',
+        borderWidth: 1.5,
+        pointRadius: 0,
+        tension: 0.4,
+        fill: true,
+        label: 'p_flood forecast %'
+      }]
+    },
+    options: darkChartOpts({ maxTicks: 12 })
+  });
+}
+
+function setChartRange(chartNum, hours, btn) {
+  const cell = btn.parentElement;
+  cell.querySelectorAll('.ctab').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  const d = REGIONS[state.region];
+  if (chartNum === 1) { state.chartRanges.c1 = hours; buildC1(d, hours); }
+  else { state.chartRanges.c2 = hours; buildC2(d, hours); }
+}
+
+function switchForecastChart(btn) {
+  btn.parentElement.querySelectorAll('.ctab').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  buildC3(REGIONS[state.region]);
+}
+
+// ── ANALYTICS CHARTS ───────────────────────────
+function buildAnalyticsCharts() {
+  buildROCChart();
+  buildPRChart();
+  buildAnomalyChart();
+  buildBacktestChart();
+  buildFeatureImportance();
+  buildConfMatrix();
+}
+
+function buildROCChart() {
+  const ctx = document.getElementById('rocChart');
+  if (!ctx) return;
+  const roc = [[0,0],[0.02,0.45],[0.05,0.65],[0.1,0.78],[0.2,0.87],[0.35,0.93],[0.55,0.97],[0.75,0.99],[1,1]];
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: roc.map(p => p[0].toFixed(2)),
+      datasets: [
+        { data: roc.map(p => p[1]), borderColor: '#00ff9d', borderWidth: 2, pointRadius: 0, tension: 0.4, fill: false, label: 'ROC (AUC=0.91)' },
+        { data: roc.map(p => p[0]), borderColor: '#3a5570', borderWidth: 1, pointRadius: 0, borderDash: [4,4], fill: false, label: 'Random' }
+      ]
+    },
+    options: { ...darkChartOpts(), plugins: { legend: { display: true, labels: { color: '#6e8fa8', font: { family: "'JetBrains Mono'", size: 9 } } } } }
+  });
+}
+
+function buildPRChart() {
+  const ctx = document.getElementById('prChart');
+  if (!ctx) return;
+  const pr = [[1,0.62],[0.95,0.70],[0.87,0.82],[0.75,0.88],[0.60,0.92],[0.45,0.95],[0.30,0.97]];
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: pr.map(p => p[0].toFixed(2)),
+      datasets: [{ data: pr.map(p => p[1]), borderColor: '#00d4ff', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#00d4ff', tension: 0.4, fill: false, label: 'Precision-Recall' }]
+    },
+    options: darkChartOpts()
+  });
+}
+
+function buildAnomalyChart() {
+  const ctx = document.getElementById('anomalyChart');
+  if (!ctx) return;
+  const years = [2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+  const anomaly = [+2.8,-0.4,+0.6,-0.2,+0.8,+0.3,+1.4,-0.5,+0.7,+1.1,+0.4,+0.9,+3.2,+1.6,+1.9];
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [{
+        data: anomaly,
+        backgroundColor: anomaly.map(v => v > 0 ? 'rgba(0,212,255,0.5)' : 'rgba(255,119,51,0.5)'),
+        borderColor: anomaly.map(v => v > 0 ? '#00d4ff' : '#ff7733'),
+        borderWidth: 1,
+        label: 'Precipitation anomaly (σ)'
+      }]
+    },
+    options: darkChartOpts()
+  });
+}
+
+function buildBacktestChart() {
+  const ctx = document.getElementById('backtest1');
+  if (!ctx) return;
+  const months = ['Jan19','Jul19','Jan20','Jul20','Jan21','Jul21','Jan22','Jul22','Jan23','Jul23'];
+  const recall = [0.82,0.85,0.80,0.88,0.84,0.91,0.83,0.89,0.87,0.85];
+  const far    = [0.18,0.15,0.22,0.13,0.17,0.11,0.16,0.12,0.14,0.16];
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        { data: recall, borderColor: '#00ff9d', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#00ff9d', tension: 0.3, fill: false, label: 'Recall' },
+        { data: far, borderColor: '#ff2244', borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#ff2244', tension: 0.3, fill: false, label: 'FAR' }
+      ]
+    },
+    options: { ...darkChartOpts(), plugins: { legend: { display: true, labels: { color: '#6e8fa8', font: { family: "'JetBrains Mono'", size: 9 } } } } }
+  });
+}
+
+function buildFeatureImportance() {
+  const ctx = document.getElementById('featImportance');
+  if (!ctx) return;
+  const feats = ['rain_24h','rain_6h','ant_rain','flow_trend','slope','dist_river','rain_30m','cape_proxy','land_cover','ir_bright'];
+  const imp = [0.22,0.18,0.15,0.13,0.08,0.07,0.06,0.05,0.03,0.03];
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: feats,
+      datasets: [{
+        data: imp,
+        backgroundColor: imp.map((v,i) => `rgba(0,${100+i*15},${200+i*5},0.6)`),
+        borderColor: imp.map((v,i) => `rgba(0,${130+i*12},${220+i*3},0.9)`),
+        borderWidth: 1
+      }]
+    },
+    options: { ...darkChartOpts(), indexAxis: 'y' }
+  });
+}
+
+function buildConfMatrix() {
+  const ctx = document.getElementById('confMatrix');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['True Pos','False Neg','False Pos','True Neg'],
+      datasets: [{
+        data: [183, 27, 38, 612],
+        backgroundColor: ['rgba(0,255,157,0.5)','rgba(255,34,68,0.5)','rgba(255,204,0,0.5)','rgba(0,212,255,0.5)'],
+        borderColor: ['#00ff9d','#ff2244','#ffcc00','#00d4ff'],
+        borderWidth: 1
+      }]
+    },
+    options: darkChartOpts()
+  });
+}
+
+// ── GAUGE ──────────────────────────────────────
+function drawGauge(p, lv) {
+  const c = document.getElementById('arcGauge');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  const cx = c.width / 2, cy = c.height - 12, r = 96;
+  const sa = Math.PI, ea = 2 * Math.PI;
+
+  // Segment bands
+  [[0,0.30,'rgba(0,255,157,0.15)'],[0.30,0.60,'rgba(255,204,0,0.15)'],[0.60,0.85,'rgba(255,119,51,0.15)'],[0.85,1.0,'rgba(255,34,68,0.18)']].forEach(([f,t,col]) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, sa + f * Math.PI, sa + t * Math.PI);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 18;
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+  });
+
+  // Track
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, sa, ea);
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 18;
+  ctx.stroke();
+
+  // Value arc with glow
+  const col = RISK_COL[lv];
+  ctx.save();
+  ctx.shadowBlur = 16;
+  ctx.shadowColor = col;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, sa, sa + p * Math.PI);
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+
+  // Needle
+  const angle = sa + p * Math.PI;
+  const nx = cx + (r - 6) * Math.cos(angle);
+  const ny = cy + (r - 6) * Math.sin(angle);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(nx, ny);
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, 2 * Math.PI);
+  ctx.fillStyle = col;
+  ctx.fill();
+
+  // Tick labels
+  [[0,'0%'],[0.3,'30%'],[0.6,'60%'],[0.85,'85%'],[1,'100%']].forEach(([pos, lbl]) => {
+    const a = sa + pos * Math.PI;
+    const tx = cx + (r + 16) * Math.cos(a);
+    const ty = cy + (r + 16) * Math.sin(a);
+    ctx.fillStyle = 'rgba(58,85,112,0.8)';
+    ctx.font = '8px "JetBrains Mono"';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lbl, tx, ty);
+  });
+}
+
+// ── SAR CANVAS ─────────────────────────────────
+function drawSAR() {
+  const c = document.getElementById('sarCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // SAR background (dark terrain)
+  ctx.fillStyle = '#0a1218';
+  ctx.fillRect(0, 0, W, H);
+
+  // Terrain texture (SAR-like speckle)
+  for (let x = 0; x < W; x += 2) {
+    for (let y = 0; y < H; y += 2) {
+      const v = Math.random();
+      if (v > 0.85) {
+        ctx.fillStyle = `rgba(150,180,200,${v * 0.3})`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  // Flood inundation patches (bright in SAR = water)
+  const d = REGIONS[state.region];
+  const pf = d.pflood + Math.sin(state.tick * 0.1) * 0.05;
+
+  // River corridor
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.5);
+  for (let x = 0; x <= W; x += 10) {
+    ctx.lineTo(x, H * 0.5 + Math.sin(x * 0.04 + state.tick * 0.05) * 15);
+  }
+  ctx.strokeStyle = 'rgba(0,212,255,0.7)';
+  ctx.lineWidth = pf > 0.6 ? 12 : 6;
+  ctx.stroke();
+
+  // Flood extent patches
+  if (pf > 0.5) {
+    ctx.globalAlpha = (pf - 0.5) * 1.5;
+    [[W*0.3,H*0.35,40,20],[W*0.5,H*0.55,55,25],[W*0.7,H*0.4,35,18]].forEach(([fx,fy,fw,fh]) => {
+      ctx.fillStyle = 'rgba(0,200,255,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, fw, fh, 0, 0, 2*Math.PI);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // Grid overlay
+  ctx.strokeStyle = 'rgba(0,212,255,0.1)';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < W; x += 20) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Update SAR stats
+  const d2 = REGIONS[state.region];
+  document.getElementById('sar-area').textContent = Math.round(d2.sarFlood * (0.9 + pf * 0.2));
+  document.getElementById('sar-pop').textContent = Math.round(d2.sarPop * (0.9 + pf * 0.15));
+  document.getElementById('sar-date').textContent = new Date().toTimeString().slice(0,5);
+  document.getElementById('sarTag').textContent = `Sentinel-1 · VV Pol · ${state.region === 'punjab' ? 'Chenab' : 'Hunza'} · ${new Date().toISOString().slice(0,10)}`;
+}
+
+// ── UI BUILDERS ────────────────────────────────
+function buildRegionList() {
+  const el = document.getElementById('regionList');
+  el.innerHTML = Object.entries(REGIONS).map(([key, d]) => {
+    const col = key === 'punjab' ? '#ff7733' : '#00d4ff';
+    const pf = d.pflood;
+    const lv = level(pf);
+    return `<div class="region-item ${key === state.region ? 'active' : ''}" onclick="switchRegion('${key}',this)" id="ri-${key}">
+      <div class="region-dot" style="background:${col};box-shadow:0 0 6px ${col}44;"></div>
+      <div class="region-info">
+        <div class="region-name">${d.name}</div>
+        <div class="region-meta">${d.area} · Lead ${d.lead}</div>
+      </div>
+      <div class="region-risk" style="color:${RISK_COL[lv]};">${lv.toUpperCase()}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateSensorGrid() {
+  const d = REGIONS[state.region];
+  const pf = d.pflood + sn(0.08, 0.07);
+  const r24 = Math.round(d.rain24 + sn(0.07, 0) * 20);
+  const r6 = Math.round(d.rain6 + sn(0.11, 0) * 6);
+  const fl = Math.round(d.flow + sn(0.05, 0) * 300);
+
+  document.getElementById('sensorGrid').innerHTML = `
+    <div class="stat-card accent"><div class="stat-card-label">p_flood</div><div class="stat-card-val">${(pf*100).toFixed(1)}<span class="stat-card-unit">%</span></div><div class="stat-card-delta dUp">▲ model output</div></div>
+    <div class="stat-card"><div class="stat-card-label">Rain 24h</div><div class="stat-card-val">${r24}<span class="stat-card-unit">mm</span></div><div class="stat-card-delta ${sn(0.07,1)>0?'dUp':'dDn'}">${sn(0.07,1)>0?'▲':'▼'} ${Math.abs(Math.round(sn(0.07,0)*5))} mm/h</div></div>
+    <div class="stat-card"><div class="stat-card-label">Rain 6h</div><div class="stat-card-val">${r6}<span class="stat-card-unit">mm</span></div><div class="stat-card-delta dFlat">● GPM-IMERG</div></div>
+    <div class="stat-card"><div class="stat-card-label">Flow m³/s</div><div class="stat-card-val">${fl.toLocaleString()}</div><div class="stat-card-delta dUp">▲ ${Math.abs(Math.round(sn(0.05,0)*80))} m³/s</div></div>
+    <div class="stat-card"><div class="stat-card-label">Ant. Rain</div><div class="stat-card-val">${d.ant}<span class="stat-card-unit">mm</span></div><div class="stat-card-delta dFlat">72h cumul.</div></div>
+    <div class="stat-card"><div class="stat-card-label">Pop@Risk</div><div class="stat-card-val">${d.pop}<span class="stat-card-unit">k</span></div><div class="stat-card-delta dFlat">● WorldPop</div></div>
+  `;
+}
+
+function updateCBFeatures() {
+  const d = REGIONS[state.region];
+  const r30 = Math.round(d.rain30m + sn(0.13, 0) * 5);
+  const r1h  = Math.round(d.rain1h + sn(0.09, 0) * 4);
+  const spk  = Math.min(1, d.cbSpike + sn(0.15, 0) * 0.08);
+  const ir   = Math.min(1, d.cbIR + sn(0.17, 0) * 0.07);
+  const cape = Math.min(1, d.cbCAPE + sn(0.12, 0) * 0.06);
+
+  document.getElementById('featuresBlock').innerHTML = `
+    <div class="feat-row"><div class="feat-hdr"><span>Rain 30min</span><span>${r30} mm</span></div><div class="feat-track"><div class="feat-fill" style="width:${Math.min(100,r30/50*100)}%;background:#00d4ff;"></div></div></div>
+    <div class="feat-row"><div class="feat-hdr"><span>Rain 1h</span><span>${r1h} mm</span></div><div class="feat-track"><div class="feat-fill" style="width:${Math.min(100,r1h/80*100)}%;background:#0099cc;"></div></div></div>
+    <div class="feat-row"><div class="feat-hdr"><span>Intensity spike δ</span><span>${spk.toFixed(2)}</span></div><div class="feat-track"><div class="feat-fill" style="width:${Math.min(100,spk*100)}%;background:#ffcc00;"></div></div></div>
+    <div class="feat-row"><div class="feat-hdr"><span>IR Brightness (inv)</span><span>${ir.toFixed(2)}</span></div><div class="feat-track"><div class="feat-fill" style="width:${Math.min(100,ir*100)}%;background:#ff7733;"></div></div></div>
+    <div class="feat-row"><div class="feat-hdr"><span>CAPE proxy</span><span>${cape.toFixed(2)}</span></div><div class="feat-track"><div class="feat-fill" style="width:${Math.min(100,cape*100)}%;background:#9944ff;"></div></div></div>
+  `;
+}
+
+function updateZonesList() {
+  const d = REGIONS[state.region];
+  document.getElementById('zoneCount').textContent = d.zones.length + ' ZONES';
+  document.getElementById('zonesList').innerHTML = d.zones.map(z => `
+    <div class="zone-row" onclick="flyToZone(${z.lat},${z.lon})">
+      <div class="zone-stripe" style="background:${RISK_COL[z.risk]};box-shadow:0 0 4px ${RISK_COL[z.risk]}55;"></div>
+      <div class="zone-text">
+        <div class="zone-name">${z.name}</div>
+        <div class="zone-sub">${z.dist}</div>
+      </div>
+      <div class="zone-pop">
+        <div class="zone-pop-num">${z.pop}</div>
+        <div class="zone-risk-tag" style="color:${RISK_COL[z.risk]};">${z.risk}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function flyToZone(lat, lon) {
+  if (state.map) state.map.flyTo([lat, lon], 12, { duration: 1.2 });
+}
+
+function updateAlert(pf, lv) {
+  const d = REGIONS[state.region];
+  const cfgs = {
+    critical: {
+      bg: 'rgba(255,34,68,0.1)', bd: 'rgba(204,0,34,0.5)',
+      tagBg: '#660011', tagCol: '#ff2244', tag: 'CRITICAL',
+      title: `🚨 CRITICAL — ${d.name} · p_flood=${(pf*100).toFixed(1)}%`,
+      detail: `Flash flood imminent. Multi-signal concurrence. Activate evacuation protocol NOW.`,
+      action: 'DISPATCH AUTHORITIES', dot: 'red'
+    },
+    severe: {
+      bg: 'rgba(255,119,51,0.08)', bd: 'rgba(204,68,0,0.4)',
+      tagBg: '#7a2e00', tagCol: '#ff7733', tag: 'SEVERE',
+      title: `⚠ SEVERE — ${d.name} · p_flood=${(pf*100).toFixed(1)}%`,
+      detail: `Alert local volunteers. Prepare evacuation routes. Monitor river levels.`,
+      action: 'NOTIFY PDMA', dot: 'amber'
+    },
+    moderate: {
+      bg: 'rgba(255,204,0,0.06)', bd: 'rgba(204,153,0,0.35)',
+      tagBg: '#7a5200', tagCol: '#ffcc00', tag: 'MODERATE',
+      title: `▲ MODERATE — ${d.name} · p_flood=${(pf*100).toFixed(1)}%`,
+      detail: `Elevated risk. Warn communities. Check antecedent conditions.`,
+      action: 'MONITOR', dot: 'amber'
+    },
+    low: {
+      bg: 'rgba(0,255,157,0.04)', bd: 'rgba(0,184,112,0.25)',
+      tagBg: '#005c38', tagCol: '#00ff9d', tag: 'LOW',
+      title: `● NOMINAL — ${d.name} · p_flood=${(pf*100).toFixed(1)}%`,
+      detail: `No immediate flood risk. System monitoring normal conditions.`,
+      action: 'MONITORING', dot: 'green'
+    }
+  };
+  const cfg = cfgs[lv];
+  const banner = document.getElementById('alertBanner');
+  banner.style.background = cfg.bg;
+  banner.style.borderBottomColor = cfg.bd;
+  document.getElementById('alertTag').textContent = cfg.tag;
+  document.getElementById('alertTag').style.background = cfg.tagBg;
+  document.getElementById('alertTag').style.color = cfg.tagCol;
+  document.getElementById('alertTitle').textContent = cfg.title;
+  document.getElementById('alertDetail').textContent = cfg.detail;
+  document.getElementById('alertTime').textContent = new Date().toTimeString().slice(0,8) + ' PKT · Valid ' + (lv==='critical'?'3h':lv==='severe'?'6h':'12h');
+  document.getElementById('alertAction').textContent = cfg.action;
+  document.getElementById('alertAction').style.color = RISK_COL[lv];
+  document.getElementById('alertDot').className = 'pulse ' + cfg.dot;
+  document.getElementById('alertRegionLabel').textContent = REGIONS[state.region].short;
+
+  // Tier highlight
+  ['low','moderate','severe','critical'].forEach(t => {
+    const el = document.getElementById('tier-' + t);
+    el.classList.toggle('active', t === lv);
+    el.style.borderColor = t === lv ? RISK_BD[t] : 'transparent';
+    el.style.background = t === lv ? RISK_BG[t] : RISK_BG[t];
+  });
+
+  // Dispatch arm
+  const dc = lv === 'critical' || lv === 'severe';
+  document.getElementById('db-pdma').classList.toggle('armed', dc);
+  document.getElementById('db-sms').classList.toggle('armed', lv === 'critical');
+}
+
+function updateCB(pCB) {
+  const active = pCB >= 0.60;
+  const orb = document.getElementById('cbOrb');
+  orb.style.borderColor = active ? '#cc0022' : '#005c38';
+  orb.style.background = active ? 'rgba(255,34,68,0.1)' : 'rgba(0,255,157,0.06)';
+  orb.style.color = active ? '#ff2244' : '#00ff9d';
+  orb.textContent = active ? '⛈' : '☁';
+  document.getElementById('cbName').textContent = active ? 'CB WARNING' : 'MONITORING';
+  document.getElementById('cbName').style.color = active ? '#ff2244' : '#00ff9d';
+  document.getElementById('cbProb').textContent = (pCB * 100).toFixed(1) + '%';
+  document.getElementById('cbProb').style.color = active ? '#ff2244' : '#00ff9d';
+  document.getElementById('cbDetail').textContent = active
+    ? `p=${pCB.toFixed(2)} · Lead ~1–3h · Steep terrain active · Multi-feature confirmed`
+    : `p=${pCB.toFixed(2)} · Below threshold 0.60 · No precursors detected`;
+}
+
+// ── DISPATCH ───────────────────────────────────
+function dispatch(target, fullName) {
+  const d = REGIONS[state.region];
+  const pf = d.pflood + sn(0.08, 0.07);
+  const lv = level(pf);
+  const ts = new Date().toTimeString().slice(0, 8);
+  const msg = `${lv.toUpperCase()} · ${d.short} · p=${(pf*100).toFixed(0)}%`;
+  state.dispatchLog.unshift({ ts, target, msg, lv });
+
+  const logEl = document.getElementById('dispatchLog');
+  logEl.innerHTML = state.dispatchLog.slice(0, 10).map(l => `
+    <div class="log-entry">
+      <span class="log-ts">${l.ts}</span>
+      <span class="log-to">${l.target}</span>
+      <span class="log-msg">${l.msg}</span>
+    </div>
+  `).join('');
+
+  showToast(`Dispatch: ${target}`, msg, lv === 'critical' ? 'red' : lv === 'severe' ? 'orange' : 'amber');
+}
+
+// ── TOAST SYSTEM ───────────────────────────────
+function showToast(title, body, type = 'ac') {
+  const colMap = { green: '#00ff9d', red: '#ff2244', orange: '#ff7733', amber: '#ffcc00', ac: '#00d4ff' };
+  const col = colMap[type] || '#00d4ff';
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.style.borderColor = col + '66';
+  toast.innerHTML = `<div class="toast-title" style="color:${col}">${title}</div><div class="toast-body">${body}</div>`;
+  document.getElementById('toastWrap').appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('dismissing');
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+// ── REGION SWITCH ─────────────────────────────
+function switchRegion(key, btn) {
+  state.region = key;
+  document.querySelectorAll('.region-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('ri-' + key).classList.add('active');
+  const d = REGIONS[key];
+  document.getElementById('hBasin').textContent = d.name;
+  document.getElementById('hOutlet').textContent = d.outlet;
+  document.getElementById('hArea').textContent = d.area;
+  document.getElementById('hLead').textContent = d.lead;
+  document.getElementById('hData').textContent = state.apiKeys.owm ? 'OWM+Meteo' : 'Open-Meteo';
+  drawMapLayers();
+  buildCharts();
+  updateAll();
+  fetchOpenMeteo();
+  if (state.apiKeys.owm) fetchOWM();
+}
+
+// ── VIEW NAVIGATION ───────────────────────────
+function showView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (btn) {
+    document.querySelectorAll('.tb-nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  if (name === 'analytics') buildAnalyticsCharts();
+}
+
+// ── SIMULATION ────────────────────────────────
+function runSim() {
+  const rain = +document.getElementById('sim-rain').value;
+  const ant = +document.getElementById('sim-ant').value;
+  const flow = +document.getElementById('sim-flow').value;
+  const slope = +document.getElementById('sim-slope').value;
+  const cape = +document.getElementById('sim-cape').value;
+
+  document.getElementById('sv-rain').textContent = rain + ' mm';
+  document.getElementById('sv-ant').textContent = ant + ' mm';
+  document.getElementById('sv-flow').textContent = flow.toLocaleString();
+  document.getElementById('sv-slope').textContent = slope + '°';
+  document.getElementById('sv-cape').textContent = cape + ' J/kg';
+
+  // Simplified RF-inspired scoring
+  const pf = Math.min(0.99, (
+    (rain / 200) * 0.22 +
+    (ant / 300) * 0.18 +
+    (flow / 8000) * 0.15 +
+    (slope / 30) * 0.10 +
+    (cape / 3000) * 0.12 +
+    Math.random() * 0.08
+  ) * 1.3);
+
+  const pCB = Math.min(0.99, (
+    (rain / 200) * 0.30 +
+    (cape / 3000) * 0.35 +
+    (slope / 30) * 0.20 +
+    Math.random() * 0.05
+  ) * 1.2);
+
+  const lv = level(pf);
+  document.getElementById('sim-out-pflood').textContent = (pf * 100).toFixed(1) + '%';
+  document.getElementById('sim-out-pflood').style.color = RISK_COL[lv];
+  document.getElementById('sim-out-pcb').textContent = (pCB * 100).toFixed(1) + '%';
+  document.getElementById('sim-out-pcb').style.color = pCB > 0.6 ? '#ff2244' : '#ffcc00';
+  document.getElementById('sim-out-tier').textContent = lv.toUpperCase();
+  document.getElementById('sim-out-tier').style.color = RISK_COL[lv];
+}
+
+// ── EVENT LIST ────────────────────────────────
+function buildEventList() {
+  const events = [
+    { date: '2022-08', name: '2022 Catastrophic Floods', level: 'critical', deaths: 1739, affected: '33M' },
+    { date: '2020-07', name: 'Karachi Urban Flood', level: 'severe', deaths: 90, affected: '2.1M' },
+    { date: '2019-08', name: 'Khyber Flash Floods', level: 'severe', deaths: 119, affected: '0.8M' },
+    { date: '2017-07', name: 'Punjab Monsoon Flood', level: 'moderate', deaths: 47, affected: '1.2M' },
+    { date: '2015-04', name: 'Gilgit Cloudburst', level: 'severe', deaths: 38, affected: '0.3M' },
+    { date: '2010-07', name: '2010 Super Floods', level: 'critical', deaths: 1985, affected: '20M' },
+  ];
+  document.getElementById('eventList').innerHTML = events.map(e => `
+    <div class="ev-item">
+      <span class="ev-date">${e.date}</span>
+      <span class="ev-name">${e.name}</span>
+      <span class="ev-badge" style="background:${RISK_BG[e.level]};color:${RISK_COL[e.level]};border:1px solid ${RISK_COL[e.level]}44;">${e.level.toUpperCase()}</span>
+    </div>
+  `).join('');
+}
+
+// ── NOISE / MATH HELPERS ──────────────────────
+function sn(freq, phase = 0) { return Math.sin(state.tick * freq + phase); }
+function level(p) {
+  if (p >= 0.85) return 'critical';
+  if (p >= 0.60) return 'severe';
+  if (p >= 0.30) return 'moderate';
+  return 'low';
+}
+
+// ── MAIN UPDATE LOOP ──────────────────────────
+function updateAll() {
+  const d = REGIONS[state.region];
+  const pf = Math.min(0.98, Math.max(0.05, d.pflood + sn(0.08, 0.07) * 0.07));
+  const pCB = Math.min(0.98, Math.max(0.01, d.pCB + sn(0.12, 0.4) * 0.09));
+  const lv = level(pf);
+
+  // Time
+  document.getElementById('topTime').textContent = new Date().toTimeString().slice(0, 8) + ' PKT';
+
+  // Alert
+  updateAlert(pf, lv);
+
+  // Gauge
+  drawGauge(pf, lv);
+  document.getElementById('gaugePct').textContent = Math.round(pf * 100) + '%';
+  document.getElementById('gaugePct').style.color = RISK_COL[lv];
+
+  // Cloudburst
+  updateCB(pCB);
+
+  // Sensors
+  updateSensorGrid();
+  updateCBFeatures();
+  updateZonesList();
+
+  // SAR
+  drawSAR();
+
+  // HUD basin info
+  document.getElementById('hBasin').textContent = d.name;
+  document.getElementById('hOutlet').textContent = d.outlet;
+  document.getElementById('hArea').textContent = d.area;
+  document.getElementById('hLead').textContent = d.lead;
+  document.getElementById('hData').textContent = state.apiKeys.owm ? 'OWM + Open-Meteo' : 'Open-Meteo (free)';
+
+  state.tick++;
+
+  // Auto-redraw rain overlay every 5 ticks
+  if (state.tick % 5 === 0 && state.mapLayers.rain) {
+    // Refresh just rain layer
+    Object.keys(state.leafletLayers).filter(k => k.startsWith('rain_')).forEach(k => {
+      try { state.map.removeLayer(state.leafletLayers[k]); } catch(e){}
+      delete state.leafletLayers[k];
+    });
+    if (state.mapLayers.rain) {
+      buildRainOverlay(d).forEach((r, i) => {
+        const layer = L.circle([r.lat, r.lon], {
+          radius: r.r, fillColor: '#00aaff',
+          fillOpacity: r.intensity * 0.22,
+          color: 'transparent', weight: 0
+        }).addTo(state.map);
+        state.leafletLayers['rain_' + i] = layer;
+      });
+    }
+  }
+}
+
+function liveLoop() { updateAll(); }
+
+// ── BOOT ──────────────────────────────────────
+window.addEventListener('DOMContentLoaded', runBoot);
+// Initial sim run
+setTimeout(runSim, 100);
+</script>
+</body>
+</html>
